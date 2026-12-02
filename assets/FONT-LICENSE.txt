@@ -1,0 +1,9 @@
+Fonts: the font14/font18/font28b atlases in this folder are rendered from
+DejaVu Sans and DejaVu Sans Bold.
+
+DejaVu fonts are derived from the Bitstream Vera fonts and are released under
+a free licence (the Bitstream Vera licence with the DejaVu changes placed in
+the public domain), which permits use, copying, modification and
+redistribution, including as part of other software, provided the fonts are
+not sold on their own. Full licence text:
+https://dejavu-fonts.github.io/License.html
