@@ -505,6 +505,21 @@ void App::runScript(double dt) {
             if (st == 4) in.click = true; // clear a pass screen
             --scriptPos_;
             return;
+        } else if (cmd == "waitask" && game_) {
+            // Hold here (playing the humans' moves the AI's way) until a computer
+            // player's trade offer is waiting for a human's answer.
+            const Game& g = game_->game();
+            bool asked = false;
+            if (g.offer.active && g.players[static_cast<size_t>(g.offer.from)].ai)
+                for (size_t p = 0; p < g.players.size(); ++p)
+                    if (!g.players[p].ai && (g.offer.targets & (1u << p)) && g.offer.reply[p] == 0) asked = true;
+            if (asked) continue;
+            int st = game_->debugHumanState();
+            if (st == 3) continue;
+            if (st == 1 || st == 2) game_->debugAuto();
+            if (st == 4) in.click = true;
+            --scriptPos_;
+            return;
         } else if (cmd == "clickai" && game_) {
             SDL_FPoint p;
             if (game_->debugAiTarget(p)) {

@@ -169,6 +169,15 @@ int countThisTurn(const Game& g, int p, Act t) {
     return c;
 }
 
+// Has p already offered exactly these terms (giving h1 for h2) this turn?
+bool offeredThisTurn(const Game& g, int p, const Hand& h1, const Hand& h2) {
+    for (auto it = g.history.rbegin(); it != g.history.rend(); ++it) {
+        if (it->type == Act::EndTurn) break;
+        if (it->player == p && it->type == Act::Offer && it->h1 == h1 && it->h2 == h2) return true;
+    }
+    return false;
+}
+
 // Breadth-first search out from the player's road network to the best place
 // for a new settlement. Returns the first edge to build, or -1.
 // Could another player reach v soon (one of their roads at v or next to it)?
@@ -637,30 +646,36 @@ Action mainTurn(const Game& g, int p) {
                 if (give >= 0 && take >= 0) return act(Act::BankTrade, p, give, take);
             }
             // Ask the table: one spare card for one missing card.
+            // A later try is always a different offer: never the same terms
+            // again in one turn (the table has just turned those down).
             if (missing <= 2 && g.offersThisTurn < maxOffers(g, p)) {
-                int give = -1, giveSurplus = 0;
-                for (int r = 0; r < kNumRes; ++r) {
-                    int surplus = P.res[r] - cost[r];
-                    if (surplus > giveSurplus) {
-                        give = r;
-                        giveSurplus = surplus;
+                unsigned mask = 0;
+                for (int q = 0; q < nPlayers(g); ++q)
+                    if (q != p && !(leaderGuard(g, p) && publicVp(g, q) >= g.rules.vpToWin - leaderGuard(g, p)))
+                        mask |= 1u << q;
+                // Spare cards, the biggest surplus first; missing cards in resource order.
+                std::vector<int> gives, takes;
+                for (int r = 0; r < kNumRes; ++r)
+                    if (P.res[r] - cost[r] > 0) gives.push_back(r);
+                std::stable_sort(gives.begin(), gives.end(),
+                                 [&](int a, int b) { return P.res[a] - cost[a] > P.res[b] - cost[b]; });
+                for (int r = 0; r < kNumRes; ++r)
+                    if (m[r] > 0) takes.push_back(r);
+                for (int give : gives)
+                    for (int take : takes) {
+                        if (give == take) continue;
+                        const int surplus = P.res[give] - cost[give];
+                        // An expert sweetens the deal on a later try when it has plenty.
+                        const bool sweet = sk.expert && g.offersThisTurn >= 1 && surplus >= 3;
+                        for (int amount : {sweet ? 2 : 1, sweet ? 1 : 0}) {
+                            if (amount == 0) continue;
+                            Action x = act(Act::Offer, p);
+                            x.h1[give] = amount;
+                            x.h2[take] = 1;
+                            x.a = static_cast<int>(mask);
+                            if (!offeredThisTurn(g, p, x.h1, x.h2) && isLegal(g, x)) return x;
+                        }
                     }
-                }
-                int take = -1;
-                for (int r = 0; r < kNumRes && take < 0; ++r)
-                    if (m[r] > 0) take = r;
-                if (give >= 0 && take >= 0 && give != take) {
-                    Action x = act(Act::Offer, p);
-                    // An expert sweetens the deal on a later try when it has plenty.
-                    x.h1[give] = (sk.expert && g.offersThisTurn >= 1 && giveSurplus >= 3) ? 2 : 1;
-                    x.h2[take] = 1;
-                    unsigned mask = 0;
-                    for (int q = 0; q < nPlayers(g); ++q)
-                        if (q != p && !(leaderGuard(g, p) && publicVp(g, q) >= g.rules.vpToWin - leaderGuard(g, p)))
-                            mask |= 1u << q;
-                    x.a = static_cast<int>(mask);
-                    if (isLegal(g, x)) return x;
-                }
             }
         }
     }

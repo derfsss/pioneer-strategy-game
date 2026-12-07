@@ -198,8 +198,10 @@ map info popups.
   leave unanswered lapse at the end of your turn.
 
   How a computer player trades depends on its level. Beginners never make
-  offers and accept most deals; Easy and up make offers and counter-offers;
-  Hard and Expert drive harder bargains, and an Expert asks more of a player
+  offers and accept most deals; Easy and up make offers and counter-offers
+  (up to three offers a turn, never the same terms twice: a later try
+  offers or asks for something else, or sweetens the deal); Hard and Expert
+  drive harder bargains, and an Expert asks more of a player
   who is ahead of it on points. Offered the same trades in 300 mid-game
   positions (`pioneertests trades 300`), they accepted:
 
@@ -456,6 +458,8 @@ standard library. Any WAV can be replaced by one with the same name.
   - `auto [N]`: the AI makes the human's move
   - `waitturn`: answers everything else the AI's way until a human starts a
     turn
+  - `waitask`: plays the humans' moves the AI's way until a computer
+    player's trade offer is waiting for a human's answer
   - `pass`: clicks through a "Pass to ..." screen
   - `type TEXT` and `backspace`: keyboard text, e.g. for renaming
   - `discardtest`: test only, makes the first human discard 4 of 8 cards
