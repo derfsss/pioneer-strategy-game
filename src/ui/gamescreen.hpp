@@ -77,6 +77,11 @@ private:
     void gatherOffers(double dt);
     void pruneOffers();
     void dialogOffers();
+    // "Who goes first?" at the start of a game with people in it: the start
+    // rolls (already made when the game was set up, so just as random) shown
+    // one player at a time, round the table; a person clicks to roll their own.
+    void dialogIntro(double dt);
+    bool introHides(size_t eventIndex) const; // hidden from the log until shown
     int viewerWhoMayPropose() const; // the human who may propose a trade now, or -1
     void dialogOfferResult(int p);
     void dialogTrade(int p);
@@ -107,6 +112,16 @@ private:
     int offersTurn_ = -1;        // the turn they were gathered on
     int offerTab_ = 0;
     bool offersHidden_ = false;
+    struct IntroRoll {
+        int p, total, die1, round;
+        size_t event; // its place in g_.events
+    };
+    std::vector<IntroRoll> intro_; // the start rolls, in order
+    bool introActive_ = false;
+    int introShown_ = 0;           // rolls shown so far
+    bool introRolling_ = false;    // the next roll's dice are tumbling
+    double introTimer_ = 0;
+    size_t introEnd_ = 0;          // events up to here belong to the start (and stay hidden until shown)
     double time_ = 0;
     double diceAnim_ = 0;
     size_t eventsSeen_ = 0;

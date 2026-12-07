@@ -156,6 +156,14 @@ map info popups.
   **Reset** puts the page back to the settings in use. **Reset defaults**
   puts the current tab only back to the defaults (press Apply to keep that).
   **Close** (or Esc) drops anything not applied.
+- **Who goes first:** a game with people in it starts with everyone rolling
+  two dice, one player at a time round the table; the highest roll goes
+  first, and players who tie for it roll again. Click **Roll dice** (or press
+  Space) for your own roll; computer players roll by themselves. Then
+  **Start** (or Space/Enter). The rolls are made when the game is set up and
+  shown one at a time, so they are as random as ever and a game replays the
+  same. Play then goes round the table from the first player, which is also
+  the order of the player panels.
 - **Set-up:** in snake order, everyone places a settlement and then a road
   next to it. Legal spots pulse; click one. The second settlement collects
   its starting resources.

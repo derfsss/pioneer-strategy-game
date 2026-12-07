@@ -1,6 +1,7 @@
 #include "ui/gamescreen.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 
 #include "core/ai.hpp"
@@ -51,6 +52,29 @@ GameScreen::GameScreen(App& app, Game g) : app_(app), g_(std::move(g)) {
     // A loaded game arrives with its history; its sounds have already been heard.
     eventsSeen_ = g_.turn > 0 ? g_.events.size() : 0;
     autosavedTurn_ = g_.turn;
+    // A new game with people in it starts with "Who goes first?".
+    bool people = false;
+    for (const Player& P : g_.players) people = people || !P.ai;
+    if (people && g_.history.empty()) {
+        int round = 0;
+        for (size_t i = 0; i < g_.events.size(); ++i) {
+            const Event& e = g_.events[i];
+            if (e.kind == Ev::FirstPlayerTie) ++round;
+            if (e.kind == Ev::FirstPlayerRoll) intro_.push_back({e.p, e.a, e.b, round, i});
+        }
+        introActive_ = !intro_.empty();
+        introEnd_ = g_.events.size();
+    }
+}
+
+bool GameScreen::introHides(size_t i) const {
+    if (!introActive_ || i >= introEnd_) return false;
+    // Shown: everything up to the last roll revealed, and a tie that followed it
+    // (when the next roll belongs to a new round).
+    if (introShown_ == 0) return true;
+    const size_t upTo = static_cast<size_t>(introShown_) < intro_.size() ? intro_[static_cast<size_t>(introShown_)].event
+                                                                          : intro_.back().event + 1;
+    return i >= upTo;
 }
 
 GameScreen::GameScreen(App& app, Game start, std::vector<Action> actions)
@@ -157,6 +181,10 @@ void GameScreen::drawReplayControls() {
 // ------------------------------------------------------------------ driver --
 
 void GameScreen::debugAuto() {
+    if (introActive_) {
+        introActive_ = false;
+        return;
+    }
     auto w = waitingOn(g_);
     for (int p : w)
         if (!g_.players[p].ai) {
@@ -181,6 +209,7 @@ void GameScreen::debugDiscard() {
 }
 
 int GameScreen::debugHumanState() const {
+    if (introActive_) return 2;
     if (g_.phase == Phase::GameOver) return 3;
     if (passing_) return 4;
     int h = humanActor();
@@ -305,6 +334,10 @@ void GameScreen::runAi(double dt) {
 }
 
 void GameScreen::updateViewer() {
+    if (introActive_) { // the start rolls are public: no "Pass to" screen yet
+        passing_ = false;
+        return;
+    }
     if (replay_) { // every hand is shown; nobody to pass to
         shownViewer_ = -1;
         passing_ = false;
@@ -352,11 +385,11 @@ void GameScreen::frame(double dt) {
     // The computer players wait while the pause menu, rules or settings are up.
     if (replay_) {
         if (!app_.settingsOpen()) replayTick(dt);
-    } else if (!passing_ && dialog_ != Dialog::Menu && dialog_ != Dialog::Help && !app_.settingsOpen() &&
-               !(dialog_ == Dialog::Trade && proposing_)) {
+    } else if (!introActive_ && !passing_ && dialog_ != Dialog::Menu && dialog_ != Dialog::Help &&
+               !app_.settingsOpen() && !(dialog_ == Dialog::Trade && proposing_)) {
         runAi(dt);
     }
-    for (; eventsSeen_ < g_.events.size(); ++eventsSeen_) {
+    for (; !introActive_ && eventsSeen_ < g_.events.size(); ++eventsSeen_) {
         const Event& e = g_.events[eventsSeen_];
         Audio& au = app_.audio;
         switch (e.kind) {
@@ -390,7 +423,9 @@ void GameScreen::frame(double dt) {
     updateViewer();
 
     const Input& in = app_.in;
-    int actor = (!replay_ && !passing_ && dialog_ != Dialog::Menu && dialog_ != Dialog::Help) ? humanActor() : -1;
+    int actor = (!replay_ && !introActive_ && !passing_ && dialog_ != Dialog::Menu && dialog_ != Dialog::Help)
+                    ? humanActor()
+                    : -1;
     if (actor >= 0 && actor != shownViewer_) actor = -1;
 
     // Modes follow the phase.
@@ -509,6 +544,7 @@ void GameScreen::frame(double dt) {
     } else if (!passing_ && dialog_ == Dialog::Trade && proposing_ && viewerWhoMayPropose() >= 0) {
         dialogTrade(viewerWhoMayPropose());
     }
+    if (introActive_ && dialog_ != Dialog::Menu && dialog_ != Dialog::Help) dialogIntro(dt);
     if (dialog_ == Dialog::Menu) dialogMenu();
     if (dialog_ == Dialog::Help) dialogHelp();
     if (g_.phase == Phase::GameOver && !gameOverClosed_) dialogGameOver();
@@ -885,6 +921,7 @@ void GameScreen::drawStatus(int actor) {
         break;
     case Phase::GameOver: msg = g_.winner >= 0 ? who(g_.winner) + " has won!" : "The game is a draw: nobody can score any more"; break;
     }
+    if (introActive_) msg = "Who goes first? Everyone rolls two dice";
     if (replay_) msg = "Replay - " + msg;
     gfx.text(msg, 12, 7, kWhite, Font::Normal);
     std::string right = g_.turn == 0 ? std::string("Set-up") : "Turn " + std::to_string(g_.turn);
@@ -935,11 +972,13 @@ void GameScreen::drawPlayers() {
     std::string tip;
     int roadHover = -1;
     // In order of play: whoever went first at the top, then round the table.
+    // (While the start rolls are shown, in seat order: nobody has won them yet.)
+    const int top = introActive_ ? 0 : g_.firstPlayer;
     for (int i = 0; i < n; ++i) {
-        const int p = (g_.firstPlayer + i) % n;
+        const int p = (top + i) % n;
         const Player& P = g_.players[p];
         float h = 78;
-        bool cur = p == g_.current && g_.phase != Phase::GameOver;
+        bool cur = p == g_.current && g_.phase != Phase::GameOver && !introActive_;
         gfx.panel(kRightX, y, kRightW, h, cur ? Color{60, 50, 40, 235} : kPanel, cur ? kGold : Color{90, 80, 70});
         gfx.fillRect(kRightX + 1, y + 1, 8, h - 2, playerColor(p));
         bool mine = p == shownViewer_ || g_.phase == Phase::GameOver || seeAll();
@@ -1052,6 +1091,7 @@ void GameScreen::drawLog() {
     float avail = bottom - top - 10, used = 0;
     std::vector<std::pair<std::string, Color>> lines;
     for (int i = count - 1 - logScroll_; i >= 0 && used < avail; --i) {
+        if (introHides(static_cast<size_t>(i))) continue;
         const Event& e = g_.events[i];
         std::string s = text::describe(g_, e, seeAll() ? text::kSeeAll : shownViewer_);
         Color c = e.p >= 0 ? dim(playerColor(e.p), 0.35f) : Color{0, 0, 0};
@@ -1441,6 +1481,102 @@ int GameScreen::viewerWhoMayPropose() const {
 
 // With Auto-decline on, a human asked for cards they don't hold declines at
 // once (before any hand-over screen), with a note saying so.
+void GameScreen::dialogIntro(double dt) {
+    Renderer& gfx = app_.gfx;
+    const Input& in = app_.in;
+    const int n = static_cast<int>(g_.players.size());
+    const int count = static_cast<int>(intro_.size());
+    const bool done = introShown_ >= count;
+    const int round = done ? intro_.back().round : intro_[static_cast<size_t>(introShown_)].round;
+    // Each player's latest roll shown so far (and its round).
+    std::vector<int> shownAt(static_cast<size_t>(n), -1);
+    for (int k = 0; k < introShown_; ++k) shownAt[static_cast<size_t>(intro_[static_cast<size_t>(k)].p)] = k;
+    // Who rolls in this round (the rest are out).
+    std::vector<bool> inRound(static_cast<size_t>(n), false);
+    for (const IntroRoll& r : intro_)
+        if (r.round == round) inRound[static_cast<size_t>(r.p)] = true;
+
+    // The next roll: a person clicks to roll; a computer player rolls after a moment.
+    const int speed = std::clamp(app_.settings.aiSpeed, 0, 3);
+    const double tumble = std::array<double, 4>{0.9, 0.7, 0.45, 0.25}[static_cast<size_t>(speed)];
+    const double pause = std::array<double, 4>{0.6, 0.4, 0.2, 0.05}[static_cast<size_t>(speed)];
+    const IntroRoll* next = done ? nullptr : &intro_[static_cast<size_t>(introShown_)];
+    const bool personNext = next && !g_.players[static_cast<size_t>(next->p)].ai;
+    introTimer_ += dt;
+    if (next && !introRolling_ && !personNext && introTimer_ >= pause) {
+        introRolling_ = true;
+        introTimer_ = 0;
+        app_.audio.play(Sfx::Dice);
+    }
+    if (introRolling_ && introTimer_ >= tumble) {
+        introRolling_ = false;
+        introTimer_ = 0;
+        ++introShown_;
+    }
+
+    gfx.fillRect(0, 0, kRightX - 8, kScreenH, Color{0, 0, 0, 110});
+    const float w = 560, rowH = 58, h = 150 + n * rowH, x = 430 - w / 2, y = 330 - h / 2;
+    gfx.panel(x, y, w, h, Color{30, 26, 36, 250}, kPanelEdge);
+    gfx.textCentered("Who goes first?", x + w / 2, y + 12, kGold, Font::Big);
+    std::string sub = "Everyone rolls two dice: the highest roll goes first.";
+    if (round > 0 && !done) {
+        std::string names;
+        for (int p = 0; p < n; ++p)
+            if (inRound[static_cast<size_t>(p)])
+                names += (names.empty() ? "" : " and ") + g_.players[static_cast<size_t>(p)].name;
+        sub = "A tie! " + names + " roll again.";
+    }
+    gfx.textCentered(sub, x + w / 2, y + 56, Color{220, 210, 190}, Font::Small);
+
+    auto die = [&](float dx, float dy, int face, bool live) {
+        const float s = 38;
+        gfx.fillRect(dx + 2, dy + 3, s, s, Color{0, 0, 0, 90});
+        gfx.panel(dx, dy, s, s, live ? Color{246, 236, 210} : Color{150, 144, 130}, Color{60, 40, 20});
+        static const int pips[7][6][2] = {{}, {{1, 1}}, {{0, 0}, {2, 2}}, {{0, 0}, {1, 1}, {2, 2}},
+                                          {{0, 0}, {2, 0}, {0, 2}, {2, 2}}, {{0, 0}, {2, 0}, {1, 1}, {0, 2}, {2, 2}},
+                                          {{0, 0}, {2, 0}, {0, 1}, {2, 1}, {0, 2}, {2, 2}}};
+        for (int k = 0; k < face; ++k)
+            gfx.fillRect(dx + 7 + pips[face][k][0] * 10, dy + 7 + pips[face][k][1] * 10, 6, 6, Color{40, 30, 20});
+    };
+    for (int p = 0; p < n; ++p) {
+        const float ry = y + 84 + p * rowH;
+        const bool out = !inRound[static_cast<size_t>(p)];
+        gfx.fillRect(x + 20, ry + 4, 8, rowH - 12, playerColor(p));
+        const Player& P = g_.players[static_cast<size_t>(p)];
+        gfx.text(P.name, x + 38, ry + 6, out ? Color{150, 140, 130} : kWhite, Font::Normal);
+        gfx.text(P.ai ? "computer" : "you", x + 38, ry + 30, Color{170, 160, 150}, Font::Small);
+        const float dx = x + 250;
+        const int k = shownAt[static_cast<size_t>(p)];
+        if (next && next->p == p && introRolling_) {
+            // Tumbling.
+            die(dx, ry + 4, 1 + static_cast<int>(time_ * 37) % 6, true);
+            die(dx + 46, ry + 4, 1 + static_cast<int>(time_ * 23 + 3) % 6, true);
+        } else if (next && next->p == p && personNext) {
+            if (gfx.button(in, dx, ry + 6, 150, 36, "Roll dice", true, true) || in.key == SDLK_SPACE) {
+                introRolling_ = true;
+                introTimer_ = 0;
+                app_.audio.play(Sfx::Dice);
+            }
+        } else if (k >= 0) {
+            const IntroRoll& r = intro_[static_cast<size_t>(k)];
+            const bool live = r.round == round; // (out in an earlier round: greyed)
+            die(dx, ry + 4, r.die1, live);
+            die(dx + 46, ry + 4, r.total - r.die1, live);
+            gfx.text("= " + std::to_string(r.total), dx + 96, ry + 8, live ? kGold : Color{150, 140, 130}, Font::Normal);
+        } else if (!out) {
+            gfx.text("waiting to roll", dx, ry + 14, Color{170, 160, 150}, Font::Small);
+        }
+        if (done && p == g_.firstPlayer)
+            gfx.text("goes first!", x + w - 130, ry + 12, Color{150, 240, 150}, Font::Normal);
+    }
+    if (done) {
+        if (gfx.button(in, x + w / 2 - 80, y + h - 54, 160, 40, "Start") || in.key == SDLK_SPACE || in.enter) {
+            introActive_ = false;
+            app_.audio.play(Sfx::Turn);
+        }
+    }
+}
+
 void GameScreen::gatherOffers(double dt) {
     const int mode = app_.settings.aiOffers;
     if (replay_ || mode == 0 || offersTurn_ == g_.turn) return;

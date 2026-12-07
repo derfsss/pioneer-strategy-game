@@ -58,7 +58,7 @@ struct Action {
 // Things that happened, for the log and animations. Structured, so the UI can
 // word them itself and hide private details (what was stolen) from others.
 enum class Ev : std::uint8_t {
-    FirstPlayerRoll, // p, a = roll
+    FirstPlayerRoll, // p, a = roll, b = the first die
     FirstPlayer,     // p
     TurnStart,       // p
     Rolled,          // p, a, b = dice

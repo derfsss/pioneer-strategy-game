@@ -569,9 +569,10 @@ Game newGame(const std::vector<PlayerSetup>& setup, std::uint64_t seed, const Ru
         int best = 0;
         std::vector<int> rolls;
         for (int p : rolling) {
-            int r = g.rng.die() + g.rng.die();
+            const int d1 = g.rng.die();
+            const int r = d1 + g.rng.die();
             rolls.push_back(r);
-            emit(g, Ev::FirstPlayerRoll, p, -1, r);
+            emit(g, Ev::FirstPlayerRoll, p, -1, r, d1); // (the first die too, for showing the roll)
             best = std::max(best, r);
         }
         std::vector<int> top;
