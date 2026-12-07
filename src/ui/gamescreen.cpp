@@ -934,7 +934,9 @@ void GameScreen::drawPlayers() {
     const Input& in = app_.in;
     std::string tip;
     int roadHover = -1;
-    for (int p = 0; p < n; ++p) {
+    // In order of play: whoever went first at the top, then round the table.
+    for (int i = 0; i < n; ++i) {
+        const int p = (g_.firstPlayer + i) % n;
         const Player& P = g_.players[p];
         float h = 78;
         bool cur = p == g_.current && g_.phase != Phase::GameOver;

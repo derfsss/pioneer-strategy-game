@@ -221,8 +221,9 @@ map info popups.
   path or road, or a harbour (its rate). If it can be built, the cards it
   costs are shown along the bottom of the popup: a road, a settlement, or a
   city to upgrade a settlement. Turn this off in Settings.
-- **Player panels:** resource cards, development cards, Rangers played and
-  longest road (hover over the road number to see that road in gold on the
+- **Player panels** (top right, in order of play: whoever went first at the
+  top, then round the table): resource cards, development cards, Rangers
+  played and longest road (hover over the road number to see that road in gold on the
   board, with any other player's building that breaks it ringed in red),
   and the pieces left to build: roads, settlements and cities.
 - **Results:** when the game ends (a win or a draw) a results screen shows
