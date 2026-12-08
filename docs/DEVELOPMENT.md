@@ -197,7 +197,7 @@ with the same name and size (see `assets/README.md`).
   checks that each resource still totals 19, all 25 development cards are
   accounted for, piece counts add up and the distance rule holds. Every 50th
   game is saved and reloaded to check that it replays identically. Windows,
-  Linux and AmigaOS 4 produce the same 232,709 actions;
+  Linux and AmigaOS 4 must produce the same number of actions (222,638 at v0.8);
 - 100 games to 15 points, which must all end in a win or a draw;
 - a tournament checking that each skill level beats the one below it;
 - a short look-ahead test whose output must match on every system.
