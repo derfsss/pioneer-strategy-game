@@ -1,4 +1,4 @@
-// Pioneer: an island-settling board game for Windows, Linux and AmigaOS 4.
+// Pioneer Strategy Game: an island-settling board game for Windows, Linux and AmigaOS 4.
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 
@@ -6,6 +6,7 @@
 #include <string>
 
 #include "ui/app.hpp"
+#include "version.h" // generated at build time: PIONEER_VERSION, PIONEER_VERSION_DATE
 
 #if defined(_WIN32)
 #ifndef WIN32_LEAN_AND_MEAN
@@ -35,11 +36,11 @@ class SingleCopy {
 public:
     bool claim() {
 #if defined(_WIN32)
-        mutex_ = CreateMutexW(nullptr, TRUE, L"Local\\PioneerGameSingleCopy");
+        mutex_ = CreateMutexW(nullptr, TRUE, L"Local\\PioneerStrategyGameSingleCopy");
         if (mutex_ && GetLastError() == ERROR_ALREADY_EXISTS) {
             CloseHandle(mutex_);
             mutex_ = nullptr;
-            if (HWND w = FindWindowW(L"SDL_app", L"Pioneer")) {
+            if (HWND w = FindWindowW(L"SDL_app", L"Pioneer Strategy Game")) {
                 if (IsIconic(w)) ShowWindow(w, SW_RESTORE);
                 SetForegroundWindow(w);
                 return false;
@@ -57,15 +58,15 @@ public:
         appBase_ = IExec->OpenLibrary("application.library", 53);
         if (appBase_) app_ = reinterpret_cast<ApplicationIFace*>(IExec->GetInterface(appBase_, "application", 2, nullptr));
         if (!app_) return true; // no application.library: run anyway
-        appId_ = app_->RegisterApplication("PioneerGame", REGAPP_URLIdentifier, "pioneer.game",
+        appId_ = app_->RegisterApplication("PioneerStrategyGame", REGAPP_URLIdentifier, "pioneerstrategygame.game",
                                            REGAPP_UniqueApplication, TRUE, REGAPP_NoIcon, TRUE,
-                                           REGAPP_Description, "Pioneer", TAG_END);
+                                           REGAPP_Description, "Pioneer Strategy Game", TAG_END);
         if (!appId_) return false; // already running: that copy comes to the front
         app_->GetApplicationAttrs(appId_, APPATTR_Port, &port_, TAG_END);
         return true;
 #else
         const char* dir = SDL_getenv("XDG_RUNTIME_DIR");
-        std::string path = std::string(dir && *dir ? dir : "/tmp") + "/pioneer-" + std::to_string(getuid()) + ".lock";
+        std::string path = std::string(dir && *dir ? dir : "/tmp") + "/pioneer-strategy-game-" + std::to_string(getuid()) + ".lock";
         fd_ = open(path.c_str(), O_RDWR | O_CREAT, 0600);
         if (fd_ >= 0 && flock(fd_, LOCK_EX | LOCK_NB) != 0) {
             close(fd_);
@@ -111,7 +112,8 @@ public:
 
 private:
     [[maybe_unused]] static void tell() {
-        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, "Pioneer", "Pioneer is already running.", nullptr);
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, "Pioneer Strategy Game",
+                                 "Pioneer Strategy Game is already running.", nullptr);
     }
 #if defined(_WIN32)
     HANDLE mutex_ = nullptr;
@@ -130,7 +132,7 @@ using single_copy::SingleCopy;
 #ifdef PIONEER_AMIGAOS4
 // A bigger stack than the AmigaOS default for the recursive road search.
 static const char* __attribute__((used)) stackcookie = "$STACK: 262144";
-static const char* __attribute__((used)) versiontag = "$VER: Pioneer 0.4 (16.11.2026) beta";
+static const char* __attribute__((used)) versiontag = "$VER: PioneerStrategyGame " PIONEER_VERSION " (" PIONEER_VERSION_DATE ") beta";
 #endif
 
 int main(int argc, char** argv) {
@@ -151,7 +153,7 @@ int main(int argc, char** argv) {
     // --renderer NAME picks an SDL render driver (e.g. software, opengl, opengles2), for testing.
     for (int i = 1; i + 1 < argc; ++i)
         if (std::string(argv[i]) == "--renderer") SDL_SetHint(SDL_HINT_RENDER_DRIVER, argv[i + 1]);
-    if (!SDL_CreateWindowAndRenderer("Pioneer", pio::kScreenW, pio::kScreenH, SDL_WINDOW_RESIZABLE, &window,
+    if (!SDL_CreateWindowAndRenderer("Pioneer Strategy Game", pio::kScreenW, pio::kScreenH, SDL_WINDOW_RESIZABLE, &window,
                                      &renderer)) {
         SDL_Log("Could not open a window: %s", SDL_GetError());
         SDL_Quit();

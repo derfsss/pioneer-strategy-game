@@ -1,4 +1,4 @@
-"""Generates every sound in assets/ for Pioneer: short effects and a looping
+"""Generates every sound in assets/ for Pioneer Strategy Game: short effects and a looping
 background track. Everything is synthesised here from seeded random numbers
 (no samples), so the output is the same on every run.
 

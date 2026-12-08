@@ -99,6 +99,7 @@ public:
 
 private:
     void loadSettings();
+    void copyOldPrefs(); // settings and saves from before the game was renamed
     void drawMenu();
     void drawSettings();
     std::string settingsText() const;

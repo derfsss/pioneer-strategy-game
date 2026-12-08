@@ -8,6 +8,7 @@
 #include "core/ai.hpp"
 #include "core/save.hpp"
 #include "ui/gamescreen.hpp"
+#include "version.h" // generated at build time
 
 namespace pio {
 
@@ -130,6 +131,27 @@ void App::startReplay() {
     SDL_StopTextInput(window_);
 }
 
+// The game was called "Pioneer" until December 2026; its settings and saves
+// were in Pioneer/Pioneer/ beside today's folder (%APPDATA% on Windows,
+// ~/.local/share on Linux, ENVARC: on AmigaOS). On the first run under the new
+// name they are copied across. The old folder is left as it was.
+void App::copyOldPrefs() {
+    static const char* const files[] = {"settings.txt", "autosave.txt", "save.txt", "lastgame.txt"};
+    for (const char* f : files)
+        if (SDL_GetPathInfo((prefDir_ + f).c_str(), nullptr)) return; // already in use
+    std::string base = prefDir_;
+    while (!base.empty() && (base.back() == '/' || base.back() == '\\')) base.pop_back();
+    const size_t cut = base.find_last_of("/\\:");
+    if (cut == std::string::npos) return;
+    const char sep = prefDir_.back() == '\\' ? '\\' : '/';
+    const std::string old = base.substr(0, cut + 1) + "Pioneer" + sep + "Pioneer" + sep;
+    for (const char* f : files) {
+        SDL_PathInfo info;
+        if (SDL_GetPathInfo((old + f).c_str(), &info) && info.type == SDL_PATHTYPE_FILE)
+            writeText(prefDir_ + f, readText(old + f));
+    }
+}
+
 bool App::init(SDL_Window* w, SDL_Renderer* r) {
     window_ = w;
     const char* base = SDL_GetBasePath();
@@ -138,9 +160,10 @@ bool App::init(SDL_Window* w, SDL_Renderer* r) {
         prefDir_ = prefOverride;
         if (prefDir_.back() != '/' && prefDir_.back() != '\\') prefDir_ += '/';
         SDL_CreateDirectory(prefDir_.c_str());
-    } else if (char* pref = SDL_GetPrefPath("Pioneer", "Pioneer")) {
+    } else if (char* pref = SDL_GetPrefPath("", "Pioneer Strategy Game")) {
         prefDir_ = pref;
         SDL_free(pref);
+        copyOldPrefs();
     }
     loadSettings();
     bool ok = gfx.init(r, root);
@@ -669,9 +692,12 @@ void App::drawMenu() {
     // Title and the two panels (new game; saved games and the rest) are centred
     // as one block.
     const float cxs = kScreenW / 2.0f;
-    gfx.textCentered("PIONEER", cxs + 3, 34 + 3, Color{0, 0, 0, 140}, Font::Big);
-    gfx.textCentered("PIONEER", cxs, 34, kGold, Font::Big);
-    gfx.textCentered("Settle the island. Trade, build, and grow.", cxs, 76, kWhite, Font::Normal);
+    // "Pioneer Strategy Game": PIONEER large, STRATEGY GAME under it.
+    gfx.textCentered("PIONEER", cxs + 3, 22 + 3, Color{0, 0, 0, 140}, Font::Big);
+    gfx.textCentered("PIONEER", cxs, 22, kGold, Font::Big);
+    gfx.textCentered("STRATEGY GAME", cxs + 2, 64 + 2, Color{0, 0, 0, 140}, Font::Normal);
+    gfx.textCentered("STRATEGY GAME", cxs, 64, kGold, Font::Normal);
+    gfx.textCentered("Settle the island. Trade, build, and grow.", cxs, 96, kWhite, Font::Small);
 
     if (showRules_) {
         showRules_ = rulesPanel(gfx, in, rulesScroll_);
@@ -818,7 +844,7 @@ void App::drawMenu() {
     if (!menuMessage_.empty()) gfx.textWrapped(menuMessage_, rx, ry + 326, 220, Color{255, 160, 130}, Font::Small);
     if (gfx.button(in, rx, y + h - 64, 220, 44, "Quit")) quit_ = true;
 
-    gfx.textCentered("v0.4 beta  -  F11 full screen", cxs, y + h + 16, Color{220, 210, 190, 200}, Font::Small);
+    gfx.textCentered("v" PIONEER_VERSION " beta  -  F11 full screen", cxs, y + h + 16, Color{220, 210, 190, 200}, Font::Small);
 }
 
 bool App::tickBox(float x, float y, const std::string& label, bool on, bool enabled) {

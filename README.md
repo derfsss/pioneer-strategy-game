@@ -1,4 +1,4 @@
-# Pioneer
+# Pioneer Strategy Game
 
 An island-settling board game for Windows, Linux and AmigaOS 4, written in
 C++20 with SDL3. Players settle a hex island, collect resources from dice
@@ -11,10 +11,12 @@ and proposals, the variable set-up (number discs in their lettered order
 round a spiral, harbour frame pieces shuffled), the 7, the bonus titles and
 winning. The 2020 rulebook and its Almanac fill in the edge cases (bank
 shortages, ties for the longest road). The name, art, card names, preset
-maps and all text are original; Pioneer does not copy the printed starter
-map.
+maps and all text are original; Pioneer Strategy Game does not copy the
+printed starter map. (Until December 2026 the game was called just
+"Pioneer"; it was renamed because another game already has that name.)
 
-This is **version 0.4 (beta)**: the base game for 3–4 players, with any mix of
+This is a **beta** (version 0.N, where N counts the commits; the menu shows
+it): the base game for 3–4 players, with any mix of
 human (hot-seat) and computer players. Computer players come in five skill
 levels, and the game has sound effects, music, a settings page, replays and
 map info popups.
@@ -34,7 +36,7 @@ map info popups.
     default; or trade and build in any order, as in the 2025 rules);
   - the hand limit for a 7: anyone (the roller included) holding more cards
     than this discards half, rounded down (5–15, default 7);
-  - **Preset map**: one of Pioneer's six fixed, balanced maps, picked at
+  - **Preset map**: one of the game's six fixed, balanced maps, picked at
     random. Unticked, every game gets a new random board, set up as the 2025
     rules describe;
   - **Beginner start**: on a preset map, every player's two starting
@@ -259,11 +261,15 @@ map info popups.
 The game autosaves at the start of every turn; **Continue** on the menu
 resumes the autosave. The last game played is kept in `lastgame.txt` for the
 replay. Saves and settings live in SDL's per-user preferences
-folder (`%APPDATA%\Pioneer\Pioneer\` on Windows).
+folder: `%APPDATA%\Pioneer Strategy Game\` on Windows,
+`~/.local/share/Pioneer Strategy Game/` on Linux and
+`ENVARC:Pioneer Strategy Game/` on AmigaOS. On its first run the renamed game
+copies the settings and saves from the old `Pioneer\Pioneer\` folder beside
+it, if there are any; the old folder is left as it was.
 
 ### Names used
 
-| Classic term | In Pioneer |
+| Classic term | In Pioneer Strategy Game |
 |---|---|
 | Robber | Bandit |
 | Knight | Ranger |
@@ -341,8 +347,24 @@ cmake -S . -B build/windows -G Ninja \
   -DCMAKE_PREFIX_PATH=C:/msys64/ucrt64
 cmake --build build/windows
 ./build/windows/pioneertests     # core tests + 400-game soak
-./build/windows/pioneer.exe
+./build/windows/PioneerStrategyGame.exe
 ```
+
+The program is `PioneerStrategyGame.exe` on Windows, `pioneer-strategy-game`
+on Linux and `PioneerStrategyGame` on AmigaOS (the CMake target is still
+called `pioneer`).
+
+**Version number:** every build works it out as `0.<number of commits>`
+(`git rev-list --count HEAD`), with the date of the last commit, in
+`cmake/version.cmake`. It shows on the menu (`v0.6 beta`) and in the
+AmigaOS version string (`$VER: PioneerStrategyGame 0.6 (08.12.2026) beta`).
+It is a count, not a decimal: 0.10 comes after 0.9, as AmigaOS's `Version`
+command expects. Uncommitted changes don't count, so build releases from a
+commit. The `0` is `PIONEER_MAJOR` in `CMakeLists.txt`. Where git can't be
+run (the Docker builds below), pass the count and date in with
+`-DPIONEER_BUILD_NUMBER=$(git rev-list --count HEAD)` and
+`-DPIONEER_BUILD_DATE=$(git log -1 --format=%cd --date=format:%d.%m.%Y)`;
+a build with neither shows `0.0`.
 
 Without `-DCMAKE_BUILD_TYPE` the build is a Debug build (unoptimised). For
 a release, add `-DCMAKE_BUILD_TYPE=Release` and use another folder, e.g.
@@ -357,21 +379,23 @@ The game needs `SDL3.dll` and the MinGW runtime DLLs from
 You need SDL3 3.2 or newer. It is checked in a Debian trixie container:
 
 ```sh
-docker run --rm -v "$PWD:/src:ro" debian:trixie sh -c '
+V="-DPIONEER_BUILD_NUMBER=$(git rev-list --count HEAD) -DPIONEER_BUILD_DATE=$(git log -1 --format=%cd --date=format:%d.%m.%Y)"
+docker run --rm -v "$PWD:/src:ro" debian:trixie sh -c "
   apt-get update && apt-get install -y g++ cmake ninja-build libsdl3-dev &&
-  cmake -S /src -B /tmp/b -G Ninja && cmake --build /tmp/b && /tmp/b/pioneertests'
+  cmake -S /src -B /tmp/b -G Ninja $V && cmake --build /tmp/b && /tmp/b/pioneertests"
 ```
 
 ### AmigaOS 4 (cross-compiled)
 
 ```sh
-docker run --rm -v "$PWD:/src:ro" -v "$PWD/build/os4:/out" walkero/amigagccondocker:os4-gcc15 sh -c '
-  cmake -S /src -B /tmp/b -G Ninja -DCMAKE_TOOLCHAIN_FILE=/src/cmake/amigaos4.cmake -DCMAKE_BUILD_TYPE=Release &&
-  cmake --build /tmp/b && ppc-amigaos-strip -o /out/pioneer /tmp/b/pioneer &&
-  ppc-amigaos-strip -o /out/pioneertests /tmp/b/pioneertests'
+V="-DPIONEER_BUILD_NUMBER=$(git rev-list --count HEAD) -DPIONEER_BUILD_DATE=$(git log -1 --format=%cd --date=format:%d.%m.%Y)"
+docker run --rm -v "$PWD:/src:ro" -v "$PWD/build/os4:/out" walkero/amigagccondocker:os4-gcc15 sh -c "
+  cmake -S /src -B /tmp/b -G Ninja -DCMAKE_TOOLCHAIN_FILE=/src/cmake/amigaos4.cmake -DCMAKE_BUILD_TYPE=Release $V &&
+  cmake --build /tmp/b && ppc-amigaos-strip -o /out/PioneerStrategyGame /tmp/b/PioneerStrategyGame &&
+  ppc-amigaos-strip -o /out/pioneertests /tmp/b/pioneertests"
 ```
 
-Copy `pioneer` and the `assets/` folder into the same drawer. Only one copy
+Copy `PioneerStrategyGame` and the `assets/` folder into the same drawer. Only one copy
 of the game runs at a time (on every system); starting a second brings the
 first to the front (Windows, AmigaOS: a unique application.library
 registration), or says it is already running (Linux). SDL3 is linked
@@ -381,18 +405,20 @@ statically. The executable sets a 256 KB stack cookie.
 
 Each package has the game, `assets/` and this README:
 
-- **Windows:** `Pioneer-windows.zip`, a `Pioneer\` folder holding the
-  Release `pioneer.exe` (stripped) with `SDL3.dll`, `libgcc_s_seh-1.dll`,
+- **Windows:** `PioneerStrategyGame-windows.zip`, a `PioneerStrategyGame\`
+  folder holding the Release `PioneerStrategyGame.exe` (stripped) with `SDL3.dll`, `libgcc_s_seh-1.dll`,
   `libstdc++-6.dll`, `libwinpthread-1.dll` and `libiconv-2.dll` from
   `C:\msys64\ucrt64\bin`. It runs without MSYS2 installed.
-- **Linux:** `pioneer-linux-x86_64.tar.gz`, a `pioneer/` folder: the Release
+- **Linux:** `pioneer-strategy-game-linux-x86_64.tar.gz`, a
+  `pioneer-strategy-game/` folder: the Release
   build from the Debian trixie container (stripped). Folders and the program
   are 755 and other files 644, owned by root (`tar --owner=0 --group=0
   --numeric-owner`). It needs SDL3 installed (`libsdl3-0`).
-- **AmigaOS 4:** `Pioneer-amigaos4.lha`, a `Pioneer` drawer with its icon
-  (`Pioneer.info`) holding `pioneer` and its icon (`pioneer.info`). It is
-  packed with `lha aq` in the AmigaOS build container, after `chmod 755` on
-  `pioneer`.
+- **AmigaOS 4:** `PioneerStrategyGame-amigaos4.lha`, a `PioneerStrategyGame`
+  drawer with its icon (`PioneerStrategyGame.info`) holding the program
+  `PioneerStrategyGame` and its icon (also `PioneerStrategyGame.info`, inside
+  the drawer). It is packed with `lha aq` in the AmigaOS build container,
+  after `chmod 755` on the program.
 
 ## Art and sound
 
@@ -446,10 +472,10 @@ standard library. Any WAV can be replaced by one with the same name.
   player's cards, what they owed and what they discarded.
 - `pioneertests presets N` writes the data for N preset maps
   (`src/core/presets.inc`).
-- **UI scripts:** `pioneer --play SEED --script file.txt` plays seat 1 as
+- **UI scripts:** `PioneerStrategyGame --play SEED --script file.txt` plays seat 1 as
   a human, with the other seats computer players, and drives the UI from a
   script. `--humans N` (before `--play`) makes the first N seats human, for
-  hot-seat tests. `pioneer --demo SEED SPEED` makes every seat a computer player.
+  hot-seat tests. `PioneerStrategyGame --demo SEED SPEED` makes every seat a computer player.
   `--shot file.bmp SECONDS` saves a screenshot and quits. `--demo` and
   `--play` games never write the autosave or the last game. `--prefs DIR`
   keeps settings and saves in DIR instead of the real preferences folder.
