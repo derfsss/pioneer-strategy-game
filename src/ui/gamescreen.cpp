@@ -1745,7 +1745,8 @@ void GameScreen::dialogOfferResult(int p) {
     gfx.text("Give: " + text::handText(o.give), x + 24, y + 42, Color{255, 180, 160}, Font::Small);
     gfx.text("Want: " + text::handText(o.want), x + 24, y + 62, Color{150, 240, 150}, Font::Small);
     float by = y + 90;
-    for (int q = 0; q < n; ++q) {
+    for (int i = 0; i < n; ++i) {
+        const int q = (g_.firstPlayer + i) % n; // in order of play, as on the right
         if (q == o.from) continue;
         bool asked = o.targets & (1u << q);
         if (!asked && o.from != g_.current) continue; // a proposal goes to one player only
@@ -1798,7 +1799,8 @@ void GameScreen::dialogTrade(int p) {
     if (!proposing_) {
         gfx.text("Ask:", x + 20, y + 336, kWhite, Font::Small);
         float tx = x + 56;
-        for (int q = 0; q < n; ++q) {
+        for (int i = 0; i < n; ++i) {
+            const int q = (g_.firstPlayer + i) % n; // in order of play, as on the right
             if (q == p) continue;
             bool on = targets_ & (1u << q);
             if (gfx.button(in, tx, y + 330, 92, 28, g_.players[q].name, true, on, Font::Small)) targets_ ^= 1u << q;

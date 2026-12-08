@@ -186,7 +186,8 @@ map info popups.
   the left you make an offer to the other players; on the right you trade
   with the bank, at 4:1, or 3:1 or 2:1 if you have a harbour. In an offer,
   the cards you want are the top row and the cards you give the row below.
-  Each player
+  The players to ask, and their answers, are listed in order of play, as in
+  the player panels. Each player
   asked may accept, decline or make one **counter-offer** (their own terms);
   you then trade with one of them or withdraw. When you are asked, the
   answer window has **Counter-offer** too.
