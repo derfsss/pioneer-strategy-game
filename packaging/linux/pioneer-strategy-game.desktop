@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Pioneer Strategy Game
+Comment=Settle the island. Trade, build, and grow.
+Exec=pioneer-strategy-game
+Icon=pioneer-strategy-game
+Terminal=false
+Categories=Game;StrategyGame;BoardGame;

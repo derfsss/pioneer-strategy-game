@@ -8,6 +8,7 @@
 #include "core/ai.hpp"
 #include "core/save.hpp"
 #include "ui/gamescreen.hpp"
+#include "ui/qoi.hpp"
 #include "version.h" // generated at build time
 
 namespace pio {
@@ -166,6 +167,16 @@ bool App::init(SDL_Window* w, SDL_Renderer* r) {
         copyOldPrefs();
     }
     loadSettings();
+    // The window icon (title bar, task bar), drawn by tools/art/make_icon.py.
+    if (std::string icon = readText(root + "icon.qoi"); !icon.empty()) {
+        int iw = 0, ih = 0;
+        std::vector<std::uint8_t> rgba;
+        if (qoiDecode(reinterpret_cast<const std::uint8_t*>(icon.data()), icon.size(), iw, ih, rgba))
+            if (SDL_Surface* s = SDL_CreateSurfaceFrom(iw, ih, SDL_PIXELFORMAT_RGBA32, rgba.data(), iw * 4)) {
+                SDL_SetWindowIcon(w, s); // SDL copies it
+                SDL_DestroySurface(s);
+            }
+    }
     bool ok = gfx.init(r, root);
     if (!settings.renderer.empty() && settings.renderer != SDL_GetRendererName(r)) useRenderer(settings.renderer);
     audio.init(root);

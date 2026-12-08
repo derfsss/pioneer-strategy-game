@@ -80,6 +80,9 @@ if(NOT PIONEER_HEADLESS)
   target_include_directories(pioneer PRIVATE ${CMAKE_BINARY_DIR}/generated)
 
   if(WIN32)
+    # The program icon (packaging/windows/icon.ico, from tools/art/make_icon.py).
+    enable_language(RC)
+    target_sources(pioneer PRIVATE packaging/windows/pioneer.rc)
     set_target_properties(pioneer PROPERTIES WIN32_EXECUTABLE $<CONFIG:Release>)
   endif()
   if(AMIGAOS4)

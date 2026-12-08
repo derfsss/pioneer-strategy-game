@@ -1,3 +1,6 @@
 # Build output
 build/
 __pycache__/
+
+# Files kept on this machine only (e.g. AmigaOS system icons that are not ours to publish)
+/local/
