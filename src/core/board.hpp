@@ -73,17 +73,17 @@ Board buildTopology(const std::vector<HexCoord>& land);
 // spaced). Kept so older saves replay exactly.
 Board generateBoard(const BoardLayout& layout, Rng& rng);
 
-// The 2025 variable set-up: hexes shuffled; the number discs laid in their
+// The variable (spiral) set-up: hexes shuffled; the number discs laid in their
 // lettered order (A-R) round a spiral from a random corner, counterclockwise,
 // skipping the desert; the six harbour frame pieces shuffled round the coast.
 // Layouts other than a full hexagon fall back to generateBoard().
-Board generateBoard2025(const BoardLayout& layout, Rng& rng);
+Board generateBoardSpiral(const BoardLayout& layout, Rng& rng);
 // Step 3 of it: the discs A-R from outer-ring corner `corner` (0..5 = E, NE,
 // NW, W, SW, SE), counterclockwise, skipping the desert. Exposed for tests.
-void placeDiscs2025(Board& board, int corner);
+void placeDiscsSpiral(Board& board, int corner);
 
-// Pioneer's own preset maps for the base island: fixed boards (not copies of
-// any printed map), each with starting settlements and roads for four seats.
+// Pioneer's own preset maps for the standard island: fixed, balanced boards,
+// each with starting settlements and roads for four seats.
 struct PresetStart {
     int vertex = -1, edge = -1;
 };

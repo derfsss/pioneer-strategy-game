@@ -43,7 +43,7 @@ if(NOT PIONEER_HEADLESS)
     find_package(SDL3 REQUIRED CONFIG)
   endif()
 
-  add_executable(pioneer
+  add_executable(pioneer-strategy-game
     src/main.cpp
     src/ui/render.cpp
     src/ui/qoi.cpp
@@ -51,15 +51,13 @@ if(NOT PIONEER_HEADLESS)
     src/ui/gamescreen.cpp
     src/ui/audio.cpp
   )
-  target_link_libraries(pioneer PRIVATE pioneercore SDL3::SDL3)
-  # The game is "Pioneer Strategy Game": PioneerStrategyGame.exe on Windows,
-  # PioneerStrategyGame on AmigaOS, pioneer-strategy-game on Linux.
+  target_link_libraries(pioneer-strategy-game PRIVATE pioneercore SDL3::SDL3)
+  # The program is PioneerStrategyGame.exe on Windows, PioneerStrategyGame on
+  # AmigaOS and pioneer-strategy-game (the target's own name) on Linux.
   if(WIN32 OR AMIGAOS4)
-    set_target_properties(pioneer PROPERTIES OUTPUT_NAME PioneerStrategyGame)
-  else()
-    set_target_properties(pioneer PROPERTIES OUTPUT_NAME pioneer-strategy-game)
+    set_target_properties(pioneer-strategy-game PROPERTIES OUTPUT_NAME PioneerStrategyGame)
   endif()
-  target_compile_options(pioneer PRIVATE -Wall -Wextra)
+  target_compile_options(pioneer-strategy-game PRIVATE -Wall -Wextra)
 
   # Version: PIONEER_MAJOR.<number of commits>, e.g. 0.6. Change the major
   # number by hand (for 1.0). Where git can't be run (the Docker builds), pass
@@ -76,19 +74,19 @@ if(NOT PIONEER_HEADLESS)
     BYPRODUCTS ${version_h}
     COMMENT "Version from the commit count"
     VERBATIM)
-  add_dependencies(pioneer pioneer_version)
-  target_include_directories(pioneer PRIVATE ${CMAKE_BINARY_DIR}/generated)
+  add_dependencies(pioneer-strategy-game pioneer_version)
+  target_include_directories(pioneer-strategy-game PRIVATE ${CMAKE_BINARY_DIR}/generated)
 
   if(WIN32)
     # The program icon (packaging/windows/icon.ico, from tools/art/make_icon.py).
     enable_language(RC)
-    target_sources(pioneer PRIVATE packaging/windows/pioneer.rc)
-    set_target_properties(pioneer PROPERTIES WIN32_EXECUTABLE $<CONFIG:Release>)
+    target_sources(pioneer-strategy-game PRIVATE packaging/windows/pioneer-strategy-game.rc)
+    set_target_properties(pioneer-strategy-game PROPERTIES WIN32_EXECUTABLE $<CONFIG:Release>)
   endif()
   if(AMIGAOS4)
-    target_compile_definitions(pioneer PRIVATE PIONEER_AMIGAOS4=1)
+    target_compile_definitions(pioneer-strategy-game PRIVATE PIONEER_AMIGAOS4=1)
   endif()
   # The art ships as assets/*.qoi next to the executable.
-  add_custom_command(TARGET pioneer POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/assets $<TARGET_FILE_DIR:pioneer>/assets)
+  add_custom_command(TARGET pioneer-strategy-game POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/assets $<TARGET_FILE_DIR:pioneer-strategy-game>/assets)
 endif()

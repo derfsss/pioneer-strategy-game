@@ -147,8 +147,7 @@ Board generateBoard(const BoardLayout& L, Rng& rng) {
         if (terr[i] == Terrain::Desert && B.desertHex < 0) B.desertHex = static_cast<int>(i);
     }
 
-    // Number tokens: random order, re-dealt until no two 6/8 are adjacent
-    // (the fully random set-up described in the 2020 almanac).
+    // Number tokens: random order, re-dealt until no 6 and 8 are adjacent.
     std::vector<int> producing;
     for (size_t i = 0; i < B.hexes.size(); ++i)
         if (terrainResource(B.hexes[i].terrain) >= 0) producing.push_back(static_cast<int>(i));
@@ -183,8 +182,7 @@ Board generateBoard(const BoardLayout& L, Rng& rng) {
 }
 
 namespace {
-// The number discs in their lettered order, A to R (from the 2025 rulebook's
-// variable set-up example, which shows the same board lettered and numbered).
+// The number discs in their lettered order, A to R.
 constexpr int kDiscOrder[] = {5, 2, 6, 3, 8, 10, 9, 12, 11, 4, 8, 10, 9, 4, 5, 6, 3, 11};
 
 // Axial directions in counterclockwise order as drawn (y grows downwards):
@@ -209,9 +207,8 @@ std::vector<HexCoord> spiralOrder(int radius, int corner) {
     return out;
 }
 
-// The harbours printed on each of the six frame pieces (2025 rulebook, page 3).
-// A piece with one harbour has it mid-side; with two, they sit either side of
-// the middle (the art is too small to place them more exactly).
+// The harbours on each of the six frame pieces. A piece with one harbour has
+// it mid-side; with two, they sit either side of the middle.
 const std::vector<std::vector<int>> kFramePieces = {
     {kHarborAny}, {int(Res::Lumber)}, {int(Res::Wool), kHarborAny},
     {int(Res::Brick), kHarborAny}, {int(Res::Ore)}, {int(Res::Grain), kHarborAny},
@@ -224,7 +221,7 @@ int hexRadius(const std::vector<HexCoord>& land) {
 }
 } // namespace
 
-Board generateBoard2025(const BoardLayout& L, Rng& rng) {
+Board generateBoardSpiral(const BoardLayout& L, Rng& rng) {
     const int R = hexRadius(L.land);
     const size_t fullHexagon = static_cast<size_t>(3 * R * (R + 1) + 1);
     if (R != 2 || L.land.size() != fullHexagon || L.numberPool.size() != std::size(kDiscOrder))
@@ -242,7 +239,7 @@ Board generateBoard2025(const BoardLayout& L, Rng& rng) {
     }
 
     // 3. The discs, A to R, round the spiral from a random corner, skipping the desert.
-    placeDiscs2025(B, rng.below(6));
+    placeDiscsSpiral(B, rng.below(6));
 
     // Harbours: one frame piece per side of the island, 5 coastal paths each.
     std::vector<int> coast = coastInOrder(B);
@@ -257,7 +254,7 @@ Board generateBoard2025(const BoardLayout& L, Rng& rng) {
     return B;
 }
 
-void placeDiscs2025(Board& B, int corner) {
+void placeDiscsSpiral(Board& B, int corner) {
     std::map<std::pair<int, int>, int> at;
     for (size_t i = 0; i < B.hexes.size(); ++i) at[{B.hexes[i].c.q, B.hexes[i].c.r}] = static_cast<int>(i);
     size_t disc = 0;

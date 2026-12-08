@@ -390,14 +390,14 @@ static void testPresetMaps() {
         }
 }
 
-// Off-turn proposals and counter-offers (2025 rules): you can only offer
+// Off-turn proposals and counter-offers: you can only offer
 // cards you hold, whoever you are; others may only trade with the player on
 // turn; each answer is accept, decline or one counter-offer.
-// The 2025 number discs: the rulebook's own example (page 11) shows a board
-// with the desert just below the centre, disc A on the top-right corner and
-// the spiral heading west. Our walk must give exactly its numbers. Then every
-// corner and every desert position: do any 6 and 8 end up next to each other?
-static void testSpiral2025() {
+// The spiral number discs: a known board with the desert just below the
+// centre, disc A on the top-right corner and the spiral heading west must
+// come out exactly. Then every corner and every desert position: do any 6
+// and 8 end up next to each other?
+static void testSpiral() {
     Board B = buildTopology(baseLayout().land);
     auto at = [&](int q, int r) {
         for (size_t i = 0; i < B.hexes.size(); ++i)
@@ -406,7 +406,7 @@ static void testSpiral2025() {
     };
     for (Hex& h : B.hexes) h.terrain = Terrain::Fields;
     B.hexes[at(0, 1)].terrain = Terrain::Desert;
-    placeDiscs2025(B, 1); // corner 1 = north-east (top right)
+    placeDiscsSpiral(B, 1); // corner 1 = north-east (top right)
     const int want[][3] = {{0, -2, 6},  {1, -2, 2},  {2, -2, 5},  {-1, -1, 3}, {0, -1, 4}, {1, -1, 9}, {2, -1, 10},
                            {-2, 0, 8},  {-1, 0, 5},  {0, 0, 11},  {1, 0, 3},   {2, 0, 8},  {-2, 1, 10}, {-1, 1, 6},
                            {0, 1, 0},   {1, 1, 4},   {-2, 2, 9},  {-1, 2, 12}, {0, 2, 11}};
@@ -417,7 +417,7 @@ static void testSpiral2025() {
         for (int corner = 0; corner < 6; ++corner) {
             for (Hex& h : B.hexes) h.terrain = Terrain::Fields;
             B.hexes[d].terrain = Terrain::Desert;
-            placeDiscs2025(B, corner);
+            placeDiscsSpiral(B, corner);
             ++boards;
             bool bad = false;
             for (size_t a = 0; a < B.hexes.size(); ++a)
@@ -429,7 +429,7 @@ static void testSpiral2025() {
                 }
             touching += bad;
         }
-    std::printf("2025 spiral: %d of %d corner/desert combinations put a 6 next to an 8\n", touching, boards);
+    std::printf("spiral set-up: %d of %d corner/desert combinations put a 6 next to an 8\n", touching, boards);
 }
 
 static void testProposalsAndCounters() {
@@ -1104,7 +1104,7 @@ static int study(int games, bool styles, int level) {
 }
 
 // `pioneertests presets N`: writes src/core/presets.inc data for N preset maps.
-// Boards are dealt by the 2025 variable set-up; the starting places are
+// Boards are dealt by the variable (spiral) set-up; the starting places are
 // drafted by Expert players in seat order (1 2 3 4 4 3 2 1). A board is kept
 // only if the seats come out even: starting income (in pips) within 2 of each
 // other and at least 4 of the 5 resources for every seat. With 3 players,
@@ -1361,7 +1361,7 @@ int main(int argc, char** argv) {
     testTradeRules();
     testPresetMaps();
     testProposalsAndCounters();
-    testSpiral2025();
+    testSpiral();
     testSevenDiscards();
     testHarbourTrades();
     Stats st;

@@ -803,8 +803,8 @@ void App::drawMenu() {
     if (tickBox(x + 380, oy + 122, "Play styles", settings.aiStyles)) settings.aiStyles = !settings.aiStyles;
     if (in.in(x + 20, oy + 118, 540, 30)) {
         const char* tip = in.mx < x + 200
-                              ? "One of Pioneer's fixed, balanced maps. Unticked: a new random board every game, set up "
-                                "as the 2025 rules describe."
+                              ? "One of Pioneer's fixed, balanced maps. Unticked: a new random board every game, with the "
+                                "number discs laid in a spiral."
                           : in.mx < x + 380
                               ? "Starting settlements and roads are already placed, so play starts with the first roll "
                                 "(on a preset map)."

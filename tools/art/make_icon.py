@@ -1,6 +1,8 @@
 """Draws the Pioneer Strategy Game icon and writes it for every system.
 
-    python -I tools/art/make_icon.py          (from the project folder; needs Pillow)
+    python -I tools/art/make_icon.py [--drawer-base PATH/def_drawer.info]
+
+Run it from the project folder; it needs Pillow.
 
 The icon: a gold-edged hexagon of sea holding a green island, with a red
 settlement (player 1's colour) and a flag. It is drawn large and scaled down,
@@ -12,10 +14,13 @@ Writes:
   packaging/linux/pioneer-strategy-game.png 256x256, for the .desktop file
   packaging/amigaos4/PioneerStrategyGame.info         the program icon (the hex)
   packaging/amigaos4/drawer/PioneerStrategyGame.info  the drawer icon: AmigaOS's
-      plain drawer (def_drawer.info, copied from ENVARC:Sys) with the hex on top
+      plain drawer with the hex on top. It is only rebuilt with --drawer-base,
+      pointing at a copy of the system's ENVARC:Sys/def_drawer.info (that file
+      belongs to AmigaOS and is not part of this repository).
   The 64x64 pictures (normal and selected) go into the icon files' ARGB
   chunks; the rest of each file is kept.
 """
+import argparse
 import math
 import os
 import struct
@@ -193,6 +198,10 @@ def patch_amiga_icon(path, normal, selected):
 
 
 def main():
+    ap = argparse.ArgumentParser(description="Draws the game's icon for every system.")
+    ap.add_argument("--drawer-base", metavar="PATH",
+                    help="AmigaOS def_drawer.info to rebuild the drawer icon from")
+    args = ap.parse_args()
     root = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
     pkg = os.path.join(root, "packaging")
     for sub in ("windows", "linux", "amigaos4"):
@@ -208,16 +217,20 @@ def main():
     imgs[-1].save(os.path.join(pkg, "linux", "pioneer-strategy-game.png"))
 
     # AmigaOS: the program icon is the hex; the drawer icon is the system's
-    # plain drawer (def_drawer.info, copied from ENVARC:Sys) with the hex on top.
+    # plain drawer with the hex on top (rebuilt only when --drawer-base is given).
     amiga = os.path.join(pkg, "amigaos4")
     normal = scaled(64)
     selected = selected_version(normal)
     patch_amiga_icon(os.path.join(amiga, "PioneerStrategyGame.info"), normal, selected)
-    d_normal, d_selected = drawer_images(os.path.join(amiga, "def_drawer.info"))
     drawer = os.path.join(amiga, "drawer", "PioneerStrategyGame.info")
-    with open(os.path.join(amiga, "def_drawer.info"), "rb") as src, open(drawer, "wb") as dst:
-        dst.write(src.read())
-    patch_amiga_icon(drawer, d_normal, d_selected)
+    if args.drawer_base:
+        d_normal, d_selected = drawer_images(args.drawer_base)
+        os.makedirs(os.path.dirname(drawer), exist_ok=True)
+        with open(args.drawer_base, "rb") as src, open(drawer, "wb") as dst:
+            dst.write(src.read())
+        patch_amiga_icon(drawer, d_normal, d_selected)
+    else:
+        d_normal, d_selected = read_amiga_images(drawer)
 
     preview = Image.new("RGBA", (sum(sizes) + 20 * len(sizes) + 64 * 4 + 80, 256), (60, 70, 90, 255))
     x = 0

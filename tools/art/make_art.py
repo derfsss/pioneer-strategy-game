@@ -875,12 +875,22 @@ def build(out):
         stem = name[:-4]
         what = next(v for k, v in desc.items() if stem == k or stem.startswith(k))
         readme.append("| `%s` | %dx%d | %s |" % (name, img.size[0], img.size[1], what))
+    readme.append("| `icon.qoi` | 128x128 | the window icon (written by `tools/art/make_icon.py`) |")
     readme += ["", "Font metrics `.txt`: first line `lineheight <n> ascent <n>`, then one line per",
                "ASCII glyph 32..126: `<code> <x> <y> <w> <h> <xoff> <yoff> <advance>`; xoff/yoff",
                "place the glyph's top-left relative to the pen at the top of the line.",
                "See `FONT-LICENSE.txt` for the DejaVu font licence.", ""]
-    with open(os.path.join(out, "README.md"), "w", encoding="utf-8", newline="\n") as f:
-        f.write("\n".join(readme))
+    # The "## Audio" section is maintained by hand (the sounds come from
+    # tools/audio/make_audio.py); keep it when rewriting the file.
+    path = os.path.join(out, "README.md")
+    audio = ""
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as f:
+            old = f.read()
+        if "\n## Audio" in old:
+            audio = old[old.index("\n## Audio"):]
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(readme) + audio)
     return files
 
 

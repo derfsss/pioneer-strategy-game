@@ -35,6 +35,7 @@ size. Images are QOI, RGBA.
 | `font14.qoi` | 512x32 | font atlas (white glyphs, alpha); metrics in the .txt |
 | `font18.qoi` | 512x64 | font atlas (white glyphs, alpha); metrics in the .txt |
 | `font28b.qoi` | 512x128 | font atlas (white glyphs, alpha); metrics in the .txt |
+| `icon.qoi` | 128x128 | the window icon (written by `tools/art/make_icon.py`) |
 
 Font metrics `.txt`: first line `lineheight <n> ascent <n>`, then one line per
 ASCII glyph 32..126: `<code> <x> <y> <w> <h> <xoff> <yoff> <advance>`; xoff/yoff

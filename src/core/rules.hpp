@@ -1,4 +1,4 @@
-// The rule set: every number the base game uses, in one place, so that
+// The rule set: every number the game uses, in one place, so that
 // variants and expansions change data rather than code.
 #pragma once
 #include "core/types.hpp"
@@ -24,13 +24,13 @@ struct RuleSet {
     Hand costCity = hand(0, 0, 0, 2, 3);
     Hand costDev = hand(0, 0, 1, 1, 1);
 
-    // The 2020 rules list trading, then building, as separate steps and
-    // recommend combining them once players know the game. Combined is the
-    // default; with it off, a player may not trade after building that turn.
+    // Trading and building may be combined in any order (the default) or
+    // kept as separate steps, in which case a player may not trade after
+    // building that turn.
     bool combinedTradeBuild = true;
 
     // The board: 0 = Pioneer's set-up before save version 4 (older saves only),
-    // 1 = the 2025 variable set-up, 2 = one of Pioneer's preset maps.
+    // 1 = the variable (spiral) set-up, 2 = one of Pioneer's preset maps.
     int boardSetup = 1;
     int presetMap = -1;          // which preset; -1 = chosen from the seed
     bool beginnerStart = false;  // preset maps only: starting pieces already placed

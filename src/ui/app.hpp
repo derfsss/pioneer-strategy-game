@@ -21,7 +21,7 @@ struct Settings {
     std::array<std::string, 4> names{"Player", "Emma", "Oliver", "Grace"};
     std::array<bool, 4> ai{false, true, true, true};
     std::array<int, 4> aiLevel{2, 2, 2, 2}; // 0 Beginner .. 4 Expert
-    int vpToWin = 10;            // the 2025 rules
+    int vpToWin = 10;            // points needed to win
     bool combinedTradeBuild = false; // default: trade, then build
     int handLimit = 7;           // on a 7, anyone with more cards than this discards half
     bool presetMap = false;      // one of Pioneer's fixed maps instead of a random board
@@ -94,7 +94,7 @@ public:
     void debugStart(bool allAi, std::uint64_t seed, int speed);
     int debugHumans = -1; // --humans N: first N seats human in --play
     bool debugRun = false; // --demo/--play: never write the autosave
-    // Debugging: run a UI script (see README, "UI scripts").
+    // Debugging: run a UI script (see docs/DEVELOPMENT.md, "UI scripts").
     bool loadScript(const std::string& path);
 
 private:

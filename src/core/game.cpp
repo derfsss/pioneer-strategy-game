@@ -519,7 +519,7 @@ Game newGame(const std::vector<PlayerSetup>& setup, std::uint64_t seed, const Ru
         g.board = presetBoard(i);
     } else if (rules.boardSetup >= 1) {
         g.rules.boardSetup = 1;
-        g.board = generateBoard2025(layout, g.rng);
+        g.board = generateBoardSpiral(layout, g.rng);
     } else {
         g.board = generateBoard(layout, g.rng);
     }
@@ -590,7 +590,7 @@ Game newGame(const std::vector<PlayerSetup>& setup, std::uint64_t seed, const Ru
     g.phase = Phase::SetupSettlement;
 
     // Beginner start: the preset's settlements and roads are already placed
-    // (seat by seat, as on a printed starting map) and the second settlement
+    // (seat by seat) and the second settlement
     // of each collects its starting resources.
     if (g.rules.beginnerStart) {
         for (int p = 0; p < n && p < 4; ++p) {
