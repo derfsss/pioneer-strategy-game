@@ -17,15 +17,41 @@ src/core/     rules engine: no SDL, deterministic, unit-tested
   aisearch.*    the Expert's look-ahead: play-outs with hidden cards re-dealt
   save.*        text saves: seed, rules, players and the action list
   text.*        every player-visible name and the log wording
-src/ui/       SDL 3 front end: rendering, menu, settings, game screen, audio
+src/ui/       the game's screens on tabletop-kit: menu, settings, game screen
 tests/        unit tests, computer-player test games and analysis tools
 tools/art/    make_art.py (every image in assets/), make_icon.py (the icon)
 tools/audio/  make_audio.py (every sound and the music)
-assets/       generated art and sound, and the DejaVu font atlases
-cmake/        AmigaOS 4 toolchain file; version.cmake (the version number)
+assets/       generated art and sound
+kit/          tabletop-kit (git submodule): code shared with the other board
+              and card games; see below
 packaging/    the icon for each system and the Linux desktop entry
 docs/         this guide and the README screenshot
 ```
+
+## tabletop-kit
+
+The code that Pioneer shares with the other board and card games is in
+[tabletop-kit](https://github.com/derfsss/tabletop-kit), a git submodule in
+`kit/`. After cloning, and after pulling a change to the submodule, run:
+
+```sh
+git submodule update --init
+```
+
+The kit provides:
+
+- `tabletop::core`: the seeded random number generator (`pio::Rng` adds the
+  die roll);
+- `tabletop::ui`: drawing, bitmap fonts, buttons and input, QOI images,
+  sound, one copy at a time, the scaled window and the frame loop;
+- `kit/cmake/version.cmake` (the version number) and
+  `kit/cmake/amigaos4.cmake` (the AmigaOS 4 toolchain file);
+- `kit/assets/`: the DejaVu Sans font atlases, copied into the program's
+  `assets` folder by the build.
+
+A change to the kit is committed and pushed to tabletop-kit first; then the
+submodule pointer here is moved to it. Never push a pointer to a kit commit
+that was not pushed. The kit's README has its own rules and tests.
 
 ## How the rules engine works
 
@@ -72,7 +98,7 @@ tests give identical results either way.
 
 Every build sets the version to `0.<number of commits>`
 (`git rev-list --count HEAD`), with the date of the last commit; see
-`cmake/version.cmake`. It is shown on the main menu and in the AmigaOS
+`kit/cmake/version.cmake`. It is shown on the main menu and in the AmigaOS
 version string (`$VER: PioneerStrategyGame 0.N (DD.MM.YYYY) beta`). The
 number is a count, not a decimal: 0.10 follows 0.9, as the AmigaOS
 `Version` command expects. Uncommitted changes are not counted, so build
@@ -128,7 +154,7 @@ docker run --rm -v "$PWD:/src:ro" debian:trixie sh -c "
 ```sh
 V="-DPIONEER_BUILD_NUMBER=$(git rev-list --count HEAD) -DPIONEER_BUILD_DATE=$(git log -1 --format=%cd --date=format:%d.%m.%Y)"
 docker run --rm -v "$PWD:/src:ro" -v "$PWD/build/os4:/out" walkero/amigagccondocker:os4-gcc15 sh -c "
-  cmake -S /src -B /tmp/b -G Ninja -DCMAKE_TOOLCHAIN_FILE=/src/cmake/amigaos4.cmake -DCMAKE_BUILD_TYPE=Release $V &&
+  cmake -S /src -B /tmp/b -G Ninja -DCMAKE_TOOLCHAIN_FILE=/src/kit/cmake/amigaos4.cmake -DCMAKE_BUILD_TYPE=Release $V &&
   cmake --build /tmp/b && ppc-amigaos-strip -o /out/PioneerStrategyGame /tmp/b/PioneerStrategyGame &&
   ppc-amigaos-strip -o /out/pioneertests /tmp/b/pioneertests"
 ```
@@ -143,8 +169,12 @@ draws at most 60 frames a second on every system.
 
 ## Release packages
 
-Each package contains the program, the `assets` folder, `README.md`,
-`LICENSE` and `THIRD-PARTY-NOTICES.md`.
+Each package contains the program, an `assets` folder, `README.md`,
+`LICENSE` and `THIRD-PARTY-NOTICES.md`. Stage the `assets` folder by
+copying `kit/assets/` (the fonts) and then `assets/` into it: 45 files. The
+repository's `assets/` on its own has no fonts. (A Windows build makes the
+same folder next to the program; the Docker builds make it inside the
+container.)
 
 - **Windows:** `PioneerStrategyGame-windows.zip`, a `PioneerStrategyGame`
   folder with the stripped Release `PioneerStrategyGame.exe` and `SDL3.dll`,
@@ -164,12 +194,13 @@ Each package contains the program, the `assets` folder, `README.md`,
 
 ## Art, sound and icons
 
-Everything in `assets/` is generated, and any file can be replaced by one
+Everything in `assets/` (and in `kit/assets/`) is generated, and any file can be replaced by one
 with the same name and size (see `assets/README.md`).
 
 - `tools/art/make_art.py` draws every image (`python -I tools/art/make_art.py`;
-  requires Pillow). The fonts are DejaVu Sans, rendered into atlases; see
-  `assets/FONT-LICENSE.txt`.
+  requires Pillow). With `--fonts DIR` it also renders the DejaVu Sans font
+  atlases that tabletop-kit ships, into `DIR` (for a kit change; see
+  `kit/assets/FONT-LICENSE.txt`).
 - `tools/audio/make_audio.py` synthesises the sound effects and the music
   loop, using only the Python standard library.
 - `tools/art/make_icon.py` draws the game's icon, a gold-edged hexagon with

@@ -8,7 +8,7 @@
 #include "core/ai.hpp"
 #include "core/save.hpp"
 #include "ui/gamescreen.hpp"
-#include "ui/qoi.hpp"
+
 #include "version.h" // generated at build time
 
 namespace pio {
@@ -177,6 +177,9 @@ bool App::init(SDL_Window* w, SDL_Renderer* r) {
                 SDL_DestroySurface(s);
             }
     }
+    // Button labels may come within 2 pixels of the edge before they shrink
+    // (the small +/- buttons hold a full-size sign).
+    gfx.theme.buttonPadding = 4;
     bool ok = gfx.init(r, root);
     if (!settings.renderer.empty() && settings.renderer != SDL_GetRendererName(r)) useRenderer(settings.renderer);
     audio.init(root);
@@ -463,32 +466,9 @@ void App::toggleFullscreen() {
 }
 
 void App::handleEvent(const SDL_Event& e) {
-    switch (e.type) {
-    case SDL_EVENT_QUIT: quit_ = true; break;
-    case SDL_EVENT_MOUSE_MOTION:
-        in.mx = e.motion.x;
-        in.my = e.motion.y;
-        break;
-    case SDL_EVENT_MOUSE_BUTTON_DOWN:
-        in.mx = e.button.x;
-        in.my = e.button.y;
-        if (e.button.button == SDL_BUTTON_LEFT) in.click = true, in.down = true;
-        if (e.button.button == SDL_BUTTON_RIGHT) in.rclick = true;
-        break;
-    case SDL_EVENT_MOUSE_BUTTON_UP:
-        if (e.button.button == SDL_BUTTON_LEFT) in.down = false;
-        break;
-    case SDL_EVENT_MOUSE_WHEEL: in.wheel += e.wheel.y; break;
-    case SDL_EVENT_TEXT_INPUT: in.typed += e.text.text; break;
-    case SDL_EVENT_KEY_DOWN:
-        in.key = e.key.key;
-        if (e.key.key == SDLK_BACKSPACE) in.backspace = true;
-        if (e.key.key == SDLK_RETURN || e.key.key == SDLK_KP_ENTER) in.enter = true;
-        if (e.key.key == SDLK_ESCAPE) in.escape = true;
-        if (e.key.key == SDLK_F11) toggleFullscreen();
-        break;
-    default: break;
-    }
+    in.handle(e);
+    if (e.type == SDL_EVENT_QUIT) quit_ = true;
+    if (e.type == SDL_EVENT_KEY_DOWN && e.key.key == SDLK_F11) toggleFullscreen();
 }
 
 bool App::loadScript(const std::string& path) {

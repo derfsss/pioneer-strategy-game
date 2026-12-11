@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.20)
 # The version is not set here: it is 0.<number of commits>, worked out at every
-# build by cmake/version.cmake (see PIONEER_MAJOR below).
+# build by the kit's cmake/version.cmake (see PIONEER_MAJOR below).
 project(PioneerStrategyGame LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
@@ -12,6 +12,17 @@ if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Debug)
 endif()
 
+option(PIONEER_HEADLESS "Build only the core and tests (no SDL)" OFF)
+set(TABLETOP_HEADLESS ${PIONEER_HEADLESS} CACHE BOOL "" FORCE)
+set(TABLETOP_KIT_TESTS OFF CACHE BOOL "" FORCE)
+
+# Code shared with the other board and card games (git submodule): run
+# `git submodule update --init` after cloning.
+if(NOT EXISTS ${CMAKE_SOURCE_DIR}/kit/CMakeLists.txt)
+  message(FATAL_ERROR "tabletop-kit is missing from kit/. Run: git submodule update --init")
+endif()
+add_subdirectory(kit)
+
 # ---- Rules engine: no SDL, deterministic, unit-tested ----------------------
 add_library(pioneercore STATIC
   src/core/board.cpp
@@ -22,6 +33,7 @@ add_library(pioneercore STATIC
   src/core/text.cpp
 )
 target_include_directories(pioneercore PUBLIC src)
+target_link_libraries(pioneercore PUBLIC tabletop::core)
 # No fused multiply-add: the AI's float scoring must round the same on x86
 # and PowerPC, so computer players make the same moves everywhere.
 target_compile_options(pioneercore PRIVATE -Wall -Wextra -ffp-contract=off)
@@ -35,23 +47,13 @@ if(NOT CMAKE_CROSSCOMPILING)
 endif()
 
 # ---- The game ---------------------------------------------------------------
-option(PIONEER_HEADLESS "Build only the core and tests (no SDL)" OFF)
 if(NOT PIONEER_HEADLESS)
-  if(AMIGAOS4)
-    os4_import_sdl3()          # defined in cmake/amigaos4.cmake
-  else()
-    find_package(SDL3 REQUIRED CONFIG)
-  endif()
-
   add_executable(pioneer-strategy-game
     src/main.cpp
-    src/ui/render.cpp
-    src/ui/qoi.cpp
     src/ui/app.cpp
     src/ui/gamescreen.cpp
-    src/ui/audio.cpp
   )
-  target_link_libraries(pioneer-strategy-game PRIVATE pioneercore SDL3::SDL3)
+  target_link_libraries(pioneer-strategy-game PRIVATE pioneercore tabletop::ui)
   # The program is PioneerStrategyGame.exe on Windows, PioneerStrategyGame on
   # AmigaOS and pioneer-strategy-game (the target's own name) on Linux.
   if(WIN32 OR AMIGAOS4)
@@ -68,9 +70,10 @@ if(NOT PIONEER_HEADLESS)
   find_package(Git QUIET)
   set(version_h ${CMAKE_BINARY_DIR}/generated/version.h)
   add_custom_target(pioneer_version
-    COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_SOURCE_DIR} -DOUT=${version_h} -DMAJOR=${PIONEER_MAJOR}
-            "-DGIT=${GIT_EXECUTABLE}" -DFALLBACK_COUNT=${PIONEER_BUILD_NUMBER}
-            -DFALLBACK_DATE=${PIONEER_BUILD_DATE} -P ${CMAKE_SOURCE_DIR}/cmake/version.cmake
+    COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_SOURCE_DIR} -DOUT=${version_h} -DPREFIX=PIONEER
+            "-DNAME=Pioneer Strategy Game" -DMAJOR=${PIONEER_MAJOR} "-DGIT=${GIT_EXECUTABLE}"
+            -DFALLBACK_COUNT=${PIONEER_BUILD_NUMBER} -DFALLBACK_DATE=${PIONEER_BUILD_DATE}
+            -P ${TABLETOP_KIT_DIR}/cmake/version.cmake
     BYPRODUCTS ${version_h}
     COMMENT "Version from the commit count"
     VERBATIM)
@@ -86,7 +89,9 @@ if(NOT PIONEER_HEADLESS)
   if(AMIGAOS4)
     target_compile_definitions(pioneer-strategy-game PRIVATE PIONEER_AMIGAOS4=1)
   endif()
-  # The art ships as assets/*.qoi next to the executable.
+  # assets/ next to the program: the kit's fonts, then the game's own art,
+  # sounds and music.
   add_custom_command(TARGET pioneer-strategy-game POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory ${TABLETOP_KIT_DIR}/assets $<TARGET_FILE_DIR:pioneer-strategy-game>/assets
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/assets $<TARGET_FILE_DIR:pioneer-strategy-game>/assets)
 endif()

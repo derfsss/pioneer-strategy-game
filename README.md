@@ -258,8 +258,14 @@ folder unchanged.
 ## Building from source
 
 The game needs a C++20 compiler, CMake 3.20 or newer and SDL 3.2 or newer.
+The code it shares with other board and card games,
+[tabletop-kit](https://github.com/derfsss/tabletop-kit), is a git submodule,
+so clone with `--recurse-submodules` (or run `git submodule update --init`
+in an existing clone).
 
 ```sh
+git clone --recurse-submodules https://github.com/derfsss/pioneer-strategy-game.git
+cd pioneer-strategy-game
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 ./build/pioneertests        # unit tests and computer-player test games

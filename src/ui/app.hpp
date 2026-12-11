@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "core/game.hpp"
+#include "tabletop/ui/app.hpp"
 #include "ui/audio.hpp"
 #include "ui/render.hpp"
 
@@ -49,14 +50,15 @@ std::string randomName(const Settings& s, int seat);
 // Player colours, by seat.
 Color playerColor(int p);
 
-class App {
+// Driven by tabletop-kit's frame loop.
+class App : public tabletop::Screen {
 public:
     App();
-    ~App();
+    ~App() override;
     bool init(SDL_Window* w, SDL_Renderer* r);
-    void handleEvent(const SDL_Event& e);
-    void frame(double dt);
-    bool wantsQuit() const { return quit_; }
+    void handleEvent(const SDL_Event& e) override;
+    void frame(double dt) override;
+    bool wantsQuit() const override { return quit_; }
 
     void startNewGame();
     void startGame(Game g);

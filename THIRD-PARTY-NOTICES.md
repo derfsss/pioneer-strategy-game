@@ -11,9 +11,9 @@ following third-party software, each under its own licence.
   - Windows: shipped as `SDL3.dll`.
   - Linux: the system's `libSDL3.so.0` is used; it is not shipped.
   - AmigaOS 4: linked statically into the program.
-- **DejaVu Sans** fonts, rendered into the font atlases in `assets/`:
-  Bitstream Vera licence, with the DejaVu changes in the public domain. See
-  `assets/FONT-LICENSE.txt` and <https://dejavu-fonts.github.io/License.html>.
+- **DejaVu Sans** fonts, rendered into the font atlases in `assets/` (from
+  tabletop-kit, `kit/assets/` in the source): Bitstream Vera licence, with
+  the DejaVu changes in the public domain. See `assets/FONT-LICENSE.txt` and <https://dejavu-fonts.github.io/License.html>.
 
 ## Windows package only
 

@@ -32,15 +32,10 @@ size. Images are QOI, RGBA.
 | `icon_ore.qoi` | 28x28 | resource icon, transparent |
 | `icon_any.qoi` | 28x28 | resource icon, transparent |
 | `robber.qoi` | 40x56 | bandit piece, transparent |
-| `font14.qoi` | 512x32 | font atlas (white glyphs, alpha); metrics in the .txt |
-| `font18.qoi` | 512x64 | font atlas (white glyphs, alpha); metrics in the .txt |
-| `font28b.qoi` | 512x128 | font atlas (white glyphs, alpha); metrics in the .txt |
 | `icon.qoi` | 128x128 | the window icon (written by `tools/art/make_icon.py`) |
 
-Font metrics `.txt`: first line `lineheight <n> ascent <n>`, then one line per
-ASCII glyph 32..126: `<code> <x> <y> <w> <h> <xoff> <yoff> <advance>`; xoff/yoff
-place the glyph's top-left relative to the pen at the top of the line.
-See `FONT-LICENSE.txt` for the DejaVu font licence.
+The fonts (`font14`, `font18`, `font28b` and `FONT-LICENSE.txt`) come from
+tabletop-kit (`kit/assets/`); the build copies them in beside these files.
 
 ## Audio
 
