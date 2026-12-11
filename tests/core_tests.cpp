@@ -96,6 +96,16 @@ static Game afterSetup(std::uint64_t seed) {
     return g;
 }
 
+// The City button offers itself only when the player has a settlement to upgrade.
+static void testCitySpots() {
+    Game g = afterSetup(11);
+    int p = g.current;
+    CHECK(legalCitySpots(g, p).size() == 2); // the two set-up settlements
+    for (size_t v = 0; v < g.board.verts.size(); ++v)
+        if (g.vertOwner[v] == p) g.vertLevel[v] = 2;
+    CHECK(legalCitySpots(g, p).empty()); // all already cities: nothing to upgrade
+}
+
 static void testSetupRules() {
     Game g = newGame(seats(3), 5);
     int p = waitingOn(g)[0];
@@ -1356,6 +1366,7 @@ int main(int argc, char** argv) {
     testHotNumbersApart();
     testDeterminism();
     testSetupRules();
+    testCitySpots();
     testLongestRoad();
     testProductionAndShortage();
     testTradeRules();

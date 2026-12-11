@@ -472,6 +472,13 @@ std::vector<int> legalSettlementSpots(const Game& g, int p) {
     return out;
 }
 
+std::vector<int> legalCitySpots(const Game& g, int p) {
+    std::vector<int> out;
+    for (size_t v = 0; v < g.board.verts.size(); ++v)
+        if (canBuildCity(g, p, static_cast<int>(v))) out.push_back(static_cast<int>(v));
+    return out;
+}
+
 std::vector<int> legalRoadSpots(const Game& g, int p) {
     std::vector<int> out;
     for (size_t e = 0; e < g.board.edges.size(); ++e)

@@ -46,6 +46,16 @@ double aiDelay(int speed, bool quick) {
     speed = std::clamp(speed, 0, 3);
     return quick ? fast[speed] : main[speed];
 }
+// Whether p can pay for and place one more road, settlement or city now.
+bool canBuild(const Game& g, int p, const Hand& cost, const std::vector<int>& spots) {
+    return canAfford(g, p, cost) && !spots.empty();
+}
+bool roadOk(const Game& g, int p) { return canBuild(g, p, g.rules.costRoad, legalRoadSpots(g, p)); }
+bool settlementOk(const Game& g, int p) {
+    return canBuild(g, p, g.rules.costSettlement, legalSettlementSpots(g, p));
+}
+bool cityOk(const Game& g, int p) { return canBuild(g, p, g.rules.costCity, legalCitySpots(g, p)); }
+
 } // namespace
 
 GameScreen::GameScreen(App& app, Game g) : app_(app), g_(std::move(g)) {
@@ -206,6 +216,55 @@ void GameScreen::debugDiscard() {
         g_.phase = Phase::Discard;
         return;
     }
+}
+
+// The human on turn, or -1.
+static int humanOnTurn(const Game& g) {
+    return g.current >= 0 && !g.players[g.current].ai ? g.current : -1;
+}
+
+void GameScreen::debugCityTest(bool allCities) {
+    int h = humanOnTurn(g_);
+    if (h < 0) return;
+    Player& P = g_.players[h];
+    add(g_.bank, P.res);
+    P.res = g_.rules.costCity;
+    sub(g_.bank, P.res);
+    if (allCities)
+        for (size_t v = 0; v < g_.vertOwner.size(); ++v)
+            if (g_.vertOwner[v] == h && g_.vertLevel[v] == 1 && P.citiesLeft > 0) {
+                g_.vertLevel[v] = 2;
+                P.citiesLeft--;
+                P.settlementsLeft++;
+            }
+    g_.phase = Phase::Main;
+}
+
+void GameScreen::debugRoadTest() {
+    int h = humanOnTurn(g_);
+    if (h < 0) return;
+    Player& P = g_.players[h];
+    add(g_.bank, P.res);
+    P.res = Hand{};
+    P.dev[int(Dev::RoadBuilding)]++;
+    g_.devPlayed = false;
+    g_.phase = Phase::Main;
+    apply(g_, mk(Act::PlayRoadBuilding, h));
+}
+
+std::string GameScreen::debugReport() const {
+    static const char* modes[] = {"none", "road", "settlement", "city"};
+    int h = humanOnTurn(g_);
+    bool main = h >= 0 && dialog_ == Dialog::None && !passing_ && !g_.offer.active && g_.phase == Phase::Main;
+    std::string r = "phase=" + std::to_string(int(g_.phase)) + " mode=" + modes[int(mode_)];
+    if (h < 0) return r + " (no human on turn)";
+    const Player& P = g_.players[h];
+    r += std::string(" road=") + (main && roadOk(g_, h) ? "lit" : "dim");
+    r += std::string(" settlement=") + (main && settlementOk(g_, h) ? "lit" : "dim");
+    r += std::string(" city=") + (main && cityOk(g_, h) ? "lit" : "dim");
+    r += " cards=" + std::to_string(total(P.res)) + " roadsLeft=" + std::to_string(P.roadsLeft) +
+         " freeRoads=" + std::to_string(g_.freeRoads) + " citySpots=" + std::to_string(legalCitySpots(g_, h).size());
+    return r;
 }
 
 int GameScreen::debugHumanState() const {
@@ -433,6 +492,10 @@ void GameScreen::frame(double dt) {
         if (g_.phase == Phase::SetupSettlement) mode_ = Mode::Settlement;
         else if (g_.phase == Phase::SetupRoad || g_.phase == Phase::RoadBuilding) mode_ = Mode::Road;
         else if (g_.phase != Phase::Main) mode_ = Mode::None;
+        // A build mode ends once it can't be paid for or placed, e.g. after the last free road.
+        else if ((mode_ == Mode::Road && !roadOk(g_, actor)) || (mode_ == Mode::Settlement && !settlementOk(g_, actor)) ||
+                 (mode_ == Mode::City && !cityOk(g_, actor)))
+            mode_ = Mode::None;
     } else {
         mode_ = Mode::None;
     }
@@ -1374,13 +1437,10 @@ void GameScreen::drawButtons(int actor) {
         Hand cost;
         bool ok;
     };
-    const Player* P = actor >= 0 ? &g_.players[actor] : nullptr;
     B builds[3] = {
-        {"Road", Mode::Road, g_.rules.costRoad,
-         main && canAfford(g_, actor, g_.rules.costRoad) && !legalRoadSpots(g_, actor).empty()},
-        {"Settlement", Mode::Settlement, g_.rules.costSettlement,
-         main && canAfford(g_, actor, g_.rules.costSettlement) && !legalSettlementSpots(g_, actor).empty()},
-        {"City", Mode::City, g_.rules.costCity, main && canAfford(g_, actor, g_.rules.costCity) && P && P->citiesLeft > 0},
+        {"Road", Mode::Road, g_.rules.costRoad, main && roadOk(g_, actor)},
+        {"Settlement", Mode::Settlement, g_.rules.costSettlement, main && settlementOk(g_, actor)},
+        {"City", Mode::City, g_.rules.costCity, main && cityOk(g_, actor)},
     };
     for (int i = 0; i < 3; ++i) {
         at(i, 1, x, y);

@@ -21,6 +21,9 @@ public:
     // Debug/script helpers.
     void debugAuto();                       // let the AI make the waiting human's move
     void debugDiscard();                    // test only: the first human must discard 4 of 8 cards
+    void debugCityTest(bool allCities);     // test only: the human on turn gets city cards (and only cities)
+    void debugRoadTest();                   // test only: the human on turn, no cards, plays Road Building
+    std::string debugReport() const;        // test only: phase, build mode and which build buttons are lit
     SDL_FPoint vertexPos(int v) const;
     SDL_FPoint edgePos(int e) const;
     SDL_FPoint hexPos(int h) const;

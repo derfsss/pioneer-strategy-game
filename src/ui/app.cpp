@@ -496,6 +496,23 @@ void App::runScript(double dt) {
         } else if (cmd == "discardtest" && game_) {
             game_->debugDiscard();
             return;
+        } else if (cmd == "citytest" && game_) { // citytest 0|1: city cards; 1 also makes every settlement a city
+            int all = 0;
+            ls >> all;
+            game_->debugCityTest(all != 0);
+            return;
+        } else if (cmd == "roadtest" && game_) { // no cards, then play Road Building
+            game_->debugRoadTest();
+            return;
+        } else if (cmd == "report" && game_) { // report FILE LABEL: append the build state to FILE
+            std::string file, label;
+            ls >> file;
+            std::getline(ls, label);
+            if (FILE* f = std::fopen(file.c_str(), "a")) {
+                std::fprintf(f, "%s:%s\n", label.empty() ? "" : label.c_str() + 1, game_->debugReport().c_str());
+                std::fclose(f);
+            }
+            continue;
         } else if (cmd == "wheel") { // wheel X Y N: the mouse wheel, N notches (up is positive)
             ls >> in.mx >> in.my >> in.wheel;
             return;

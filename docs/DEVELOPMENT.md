@@ -312,6 +312,9 @@ layout.
 | `pass` | click through a "Pass to …" screen |
 | `type TEXT`, `backspace` | keyboard text, e.g. for renaming |
 | `discardtest` | test only: make the first human discard 4 of 8 cards |
+| `citytest 0\|1` | test only: the human on turn gets city cards in the main phase; `1` also makes all their settlements cities |
+| `roadtest` | test only: the human on turn, with no cards, plays a road-building card |
+| `report FILE LABEL` | test only: append `LABEL:` and the phase, placement mode and lit build buttons to FILE |
 | `speed 0-3` | computer player speed (`--play` starts at normal speed) |
 | `shot FILE.bmp` | save a screenshot |
 | `quit` | quit |

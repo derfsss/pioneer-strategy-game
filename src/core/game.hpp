@@ -207,6 +207,7 @@ int longestRoad(const Game& g, int p, int extraEdge = -1);
 std::vector<int> longestRoadEdges(const Game& g, int p);
 std::vector<int> robberVictims(const Game& g, int p, int hex);
 std::vector<int> legalSettlementSpots(const Game& g, int p);
+std::vector<int> legalCitySpots(const Game& g, int p);
 std::vector<int> legalRoadSpots(const Game& g, int p);
 
 } // namespace pio
