@@ -53,7 +53,9 @@ Release packages are on the
   ```
 
 - **AmigaOS 4:** unpack the archive to any drawer and double-click the
-  `PioneerStrategyGame` icon.
+  `PioneerStrategyGame` icon, or double-click `Install-PioneerStrategyGame`
+  to install it in a drawer you choose (an update keeps your settings and
+  saves).
 
 The program and its `assets` folder must stay together. Only one copy of the
 game runs at a time: starting a second copy brings the first to the front

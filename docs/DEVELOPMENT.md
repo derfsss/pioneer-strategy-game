@@ -189,8 +189,12 @@ container.)
 - **AmigaOS 4:** `PioneerStrategyGame-amigaos4.lha`, a `PioneerStrategyGame`
   drawer with its icon (`packaging/amigaos4/drawer/PioneerStrategyGame.info`),
   holding the program and its icon (`packaging/amigaos4/PioneerStrategyGame.info`).
-  It is packed with `lha aq` in the AmigaOS build container, after
-  `chmod 755` on the program.
+  Stage the drawer and its icon (from the AmigaOS build container, after
+  `chmod 755` on the program). The release archive also holds
+  `Install-PioneerStrategyGame` and its icon. It is made outside this
+  repository by the Installers packaging (`Projects\Installers`), and is
+  packed on an AmigaOS guest so the protection bits are kept. A plain
+  `lha aq` in the container gives the drawer without the installer.
 
 ## Art, sound and icons
 
