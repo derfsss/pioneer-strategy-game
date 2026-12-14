@@ -143,16 +143,21 @@ static void testLogRuns() {
     CHECK(text::concerns(g, road2, 2) && !text::concerns(g, road1, 1)); // lost the Longest Trail
     CHECK(!text::concerns(g, shortage, 0) && !text::concerns(g, shortage, -1));
     CHECK(text::concerns(g, t2, 2) && !text::concerns(g, t2, 1));
-    // An offer by the player on turn to seat 1 only; seat 1 declines; it is withdrawn.
+    // Ann (on turn) offers to seats 1 and 2; both decline; she withdraws.
     ev(Ev::TurnStart, 0);
-    size_t offer = ev(Ev::Offered, 0, -1, 1 << 1);
+    size_t offer = ev(Ev::Offered, 0, -1, (1 << 1) | (1 << 2));
     size_t reply = ev(Ev::Responded, 1, -1, 0);
     size_t gone = ev(Ev::OfferCancelled, 0);
-    CHECK(text::concerns(g, offer, 1) && !text::concerns(g, offer, 2));
-    CHECK(text::concerns(g, reply, 0) && !text::concerns(g, reply, 2)); // an answer to Ann's offer
-    CHECK(text::concerns(g, gone, 1) && !text::concerns(g, gone, 2));
-    size_t old = ev(Ev::Offered, 0, -1, 0); // older saves: nobody recorded, so everyone
-    CHECK(text::concerns(g, old, 2));
+    CHECK(text::concerns(g, offer, 0) && text::concerns(g, reply, 0) && text::concerns(g, gone, 0)); // her own offer
+    CHECK(!text::concerns(g, offer, 1) && !text::concerns(g, reply, 1) && !text::concerns(g, gone, 1));
+    CHECK(!text::concerns(g, offer, 2)); // no hand changed for seats 1 and 2
+    // Another offer: seat 2 counters, Ann takes it up. Only seat 2's hand changed.
+    size_t offer2 = ev(Ev::Offered, 0, -1, (1 << 1) | (1 << 2));
+    size_t no = ev(Ev::Responded, 1, -1, 0);
+    size_t counter = ev(Ev::Countered, 2, 0);
+    size_t traded = ev(Ev::Traded, 0, 2);
+    CHECK(text::concerns(g, offer2, 2) && text::concerns(g, counter, 2) && text::concerns(g, traded, 2));
+    CHECK(!text::concerns(g, offer2, 1) && !text::concerns(g, no, 1) && !text::concerns(g, traded, 1));
     size_t army1 = ev(Ev::LargestArmy, 1, -1, 3);
     size_t army2 = ev(Ev::LargestArmy, 2, -1, 4);
     size_t aside = ev(Ev::LongestRoad, -1, -1, 0);

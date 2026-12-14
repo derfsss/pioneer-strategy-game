@@ -159,27 +159,45 @@ std::string describe(const Game& g, const Event& e, int viewer) {
 }
 
 namespace {
-// Whether an offer on the table went to `player` (older saves don't record whom: everyone).
-bool asked(const Event& offer, int player) { return offer.q < 0 && (offer.a == 0 || (offer.a >> player) & 1); }
+// The Offered event that negotiation event i belongs to, or -1.
+long offerOf(const Game& g, size_t i) {
+    for (size_t j = i + 1; j-- > 0;) {
+        if (g.events[j].kind == Ev::Offered) return static_cast<long>(j);
+        if (g.events[j].kind == Ev::TurnStart || g.events[j].kind == Ev::Traded) return -1;
+    }
+    return -1;
+}
+
+// Whether the offer at index o ended in a trade with `player` (their hand changed).
+bool tradedWith(const Game& g, size_t o, int player) {
+    for (size_t j = o + 1; j < g.events.size(); ++j) {
+        const Event& e = g.events[j];
+        if (e.kind == Ev::Traded) return e.p == player || e.q == player;
+        if (e.kind == Ev::OfferCancelled || e.kind == Ev::Offered || e.kind == Ev::TurnStart) return false;
+    }
+    return false; // still open
+}
 
 // Whether event i itself names or affects `player` (turn headers aside).
 bool about(const Game& g, size_t i, int player) {
     const Event& e = g.events[i];
+    switch (e.kind) {
+    case Ev::Offered:
+    case Ev::Responded:
+    case Ev::Countered:
+    case Ev::OfferCancelled: {
+        // Another player's offer, and every answer to it, only when it ended
+        // in a trade with this player; the player's own offers always.
+        long o = offerOf(g, i);
+        if (o < 0) return e.p == player;
+        if (g.events[o].p == player) return true;
+        return tradedWith(g, static_cast<size_t>(o), player);
+    }
+    default: break;
+    }
     if (e.p == player || e.q == player) return true;
     switch (e.kind) {
     case Ev::MonopolyTook: return true; // taken from everyone else
-    case Ev::Offered: return asked(e, player);
-    case Ev::Responded:
-    case Ev::OfferCancelled:
-        // Answers to, or the end of, an offer this player made or was asked about.
-        for (size_t j = i; j-- > 0;) {
-            const Event& o = g.events[j];
-            if (o.kind == Ev::TurnStart) break;
-            if (o.kind != Ev::Offered) continue;
-            if (e.kind == Ev::Responded) return o.p == player; // an answer to this player's offer
-            return o.q == player || (o.q < 0 && asked(o, player)); // an offer this player was asked about is gone
-        }
-        return false;
     case Ev::LongestRoad:
     case Ev::LargestArmy:
         // Taken from, or set aside by, the player who held it before.

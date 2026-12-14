@@ -39,9 +39,10 @@ struct Run {
 std::vector<Run> describeRuns(const Game& g, const Event& e, int viewer);
 
 // Whether event `i` is about `player`: they did it, it was done to them
-// (robbed, traded with, offered to, a Market Corner or a lost Longest Trail or
-// Largest Patrol), or it is the turn header over such a line. For the
-// player's own log.
+// (robbed, traded with, a Market Corner or a lost Longest Trail or Largest
+// Patrol), or it is the turn header over such a line. Another player's trade
+// offer, with the answers to it, counts only when it ended in a trade with
+// `player`. For the player's own log.
 bool concerns(const Game& g, size_t i, int player);
 
 } // namespace pio::text

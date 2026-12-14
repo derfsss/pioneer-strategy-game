@@ -242,9 +242,9 @@ Changes take effect when you press **Apply**.
 | Mouse wheel over the log | Scroll back through older lines |
 
 In the log each player's name sits on a box of their colour. **Mine** shows what you
-did, what was done to you (robbed, traded with, offered a trade, Market
-Corner, losing the Longest Trail or Largest Patrol), and the turn headers
-over those lines. It follows whoever's turn it is when several people share
+did, what was done to you (robbed, traded with, Market Corner, losing the
+Longest Trail or Largest Patrol), and the turn headers over those lines.
+Another player's trade offer shows only when it ends in a trade with you. It follows whoever's turn it is when several people share
 the screen, and is not shown in games with no human player or in replays.
 
 In a replay: Space plays and pauses, Left and Right step one move, Esc
