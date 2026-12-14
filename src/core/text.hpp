@@ -2,6 +2,7 @@
 // The rules code never prints anything itself.
 #pragma once
 #include <string>
+#include <vector>
 
 #include "core/game.hpp"
 
@@ -28,5 +29,19 @@ constexpr int kSeeAll = -2; // a viewer who sees every private detail (all-compu
 
 // The log line for an event as seen by `viewer` (-1 = nobody's private view, kSeeAll = everything).
 std::string describe(const Game& g, const Event& e, int viewer);
+
+// The same line in pieces, so player names can be drawn in their colours:
+// `player` is the seat a piece names, or -1 for the words between.
+struct Run {
+    std::string s;
+    int player = -1;
+};
+std::vector<Run> describeRuns(const Game& g, const Event& e, int viewer);
+
+// Whether event `i` is about `player`: they did it, it was done to them
+// (robbed, traded with, offered to, a Market Corner or a lost Longest Trail or
+// Largest Patrol), or it is the turn header over such a line. For the
+// player's own log.
+bool concerns(const Game& g, size_t i, int player);
 
 } // namespace pio::text

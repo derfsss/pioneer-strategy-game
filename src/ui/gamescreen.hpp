@@ -62,6 +62,7 @@ private:
     void drawCity(SDL_FPoint c, Color col, float s);
     void drawPlayers();
     void drawLog();
+    int logOwner() const; // whose Mine log: a human player, or -1 (no Mine tab)
     void drawHand();
     void drawHoverInfo();
     void drawButtons(int actor);
@@ -158,8 +159,13 @@ private:
     double hoverStill_ = 0;
     std::string panelTip_; // hover text for the player panels
     int roadShown_ = -1;   // player whose longest road is highlighted (hovering their "Road")
-    int logScroll_ = 0;    // log entries hidden below the box (mouse wheel scrolls back)
-    size_t logSeen_ = 0;   // events count when the log was last drawn
+    // The log has two tabs, All and Mine (only lines about logOwner()); each keeps its own place.
+    int logScroll_[2] = {0, 0}; // log entries hidden below the box (mouse wheel scrolls back)
+    int logSeen_[2] = {0, 0};   // entries in that tab when it was last drawn
+    size_t logEvents_ = 0;      // events count when the log was last drawn
+    int lastViewer_ = -1;       // the human whose view was last on screen
+    int logOwnerShown_ = -1;    // whose Mine tab was last drawn
+    bool offersCover_ = false;  // the trade offers panel covered the log last frame
 };
 
 } // namespace pio

@@ -61,9 +61,15 @@ namespace {
 std::string cards(int n) { return std::to_string(n) + (n == 1 ? " resource card" : " resource cards"); }
 } // namespace
 
-std::string describe(const Game& g, const Event& e, int viewer) {
+namespace {
+// Names are wrapped in kMark, seat, name, kEnd, so describeRuns can find them
+// without searching the text for names (which may be ordinary words).
+constexpr char kMark = '\x01', kEnd = '\x02';
+
+std::string marked(const Game& g, const Event& e, int viewer) {
     auto name = [&](int p) -> std::string {
-        return (p >= 0 && p < static_cast<int>(g.players.size())) ? g.players[p].name : std::string("?");
+        if (p < 0 || p >= static_cast<int>(g.players.size())) return "?";
+        return std::string(1, kMark) + static_cast<char>('0' + p) + g.players[p].name + kEnd;
     };
     const std::string P = name(e.p), Q = name(e.q);
     switch (e.kind) {
@@ -126,6 +132,72 @@ std::string describe(const Game& g, const Event& e, int viewer) {
     case Ev::Draw: return "Nobody can score any more points: the game is a draw.";
     }
     return "";
+}
+} // namespace
+
+std::vector<Run> describeRuns(const Game& g, const Event& e, int viewer) {
+    std::vector<Run> out;
+    std::string s = marked(g, e, viewer);
+    size_t i = 0;
+    while (i < s.size()) {
+        size_t m = s.find(kMark, i);
+        if (m == std::string::npos) m = s.size();
+        if (m > i) out.push_back({s.substr(i, m - i), -1});
+        if (m >= s.size() || m + 1 >= s.size()) break;
+        size_t end = s.find(kEnd, m + 2);
+        if (end == std::string::npos) end = s.size();
+        out.push_back({s.substr(m + 2, end - m - 2), s[m + 1] - '0'});
+        i = end + 1;
+    }
+    return out;
+}
+
+std::string describe(const Game& g, const Event& e, int viewer) {
+    std::string s;
+    for (const Run& r : describeRuns(g, e, viewer)) s += r.s;
+    return s;
+}
+
+namespace {
+// Whether an offer on the table went to `player` (older saves don't record whom: everyone).
+bool asked(const Event& offer, int player) { return offer.q < 0 && (offer.a == 0 || (offer.a >> player) & 1); }
+
+// Whether event i itself names or affects `player` (turn headers aside).
+bool about(const Game& g, size_t i, int player) {
+    const Event& e = g.events[i];
+    if (e.p == player || e.q == player) return true;
+    switch (e.kind) {
+    case Ev::MonopolyTook: return true; // taken from everyone else
+    case Ev::Offered: return asked(e, player);
+    case Ev::Responded:
+    case Ev::OfferCancelled:
+        // Answers to, or the end of, an offer this player made or was asked about.
+        for (size_t j = i; j-- > 0;) {
+            const Event& o = g.events[j];
+            if (o.kind == Ev::TurnStart) break;
+            if (o.kind != Ev::Offered) continue;
+            if (e.kind == Ev::Responded) return o.p == player; // an answer to this player's offer
+            return o.q == player || (o.q < 0 && asked(o, player)); // an offer this player was asked about is gone
+        }
+        return false;
+    case Ev::LongestRoad:
+    case Ev::LargestArmy:
+        // Taken from, or set aside by, the player who held it before.
+        for (size_t j = i; j-- > 0;)
+            if (g.events[j].kind == e.kind) return g.events[j].p == player;
+        return false;
+    default: return false;
+    }
+}
+} // namespace
+
+bool concerns(const Game& g, size_t i, int player) {
+    if (player < 0 || i >= g.events.size()) return false;
+    if (g.events[i].kind != Ev::TurnStart) return about(g, i, player);
+    // A turn header is shown when a line about the player follows it in that turn.
+    for (size_t j = i + 1; j < g.events.size() && g.events[j].kind != Ev::TurnStart; ++j)
+        if (about(g, j, player)) return true;
+    return false;
 }
 
 } // namespace pio::text

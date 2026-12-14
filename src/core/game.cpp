@@ -851,7 +851,7 @@ bool apply(Game& g, const Action& a) {
         g.offer = o;
         if (p == g.current) g.offersThisTurn++;
         else g.proposalsThisTurn[p]++;
-        emit(g, Ev::Offered, p, p == g.current ? -1 : g.current, 0, 0, a.h1, a.h2);
+        emit(g, Ev::Offered, p, p == g.current ? -1 : g.current, static_cast<int>(o.targets), 0, a.h1, a.h2);
         break;
     }
 

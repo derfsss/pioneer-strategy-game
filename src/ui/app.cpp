@@ -103,8 +103,8 @@ const char* rulesSummary() {
            "and grain, an aggressive player for development cards and the bandit; others are cautious, "
            "trade a lot or spoil the leader's plans. No two at a table share a style.\n"
            "\n"
-           "KEYS: Space rolls, Enter ends the turn, Esc opens the menu, right-click cancels building, F11 toggles "
-           "full screen.";
+           "KEYS: Space rolls, Enter ends the turn, Esc opens the menu, right-click cancels building, L switches the log between All and "
+           "Mine (only lines about you), F11 toggles full screen.";
 }
 
 App::App() = default;
@@ -313,6 +313,10 @@ void App::loadSettings() {
             int v = 1;
             in >> v;
             settings.mapPopups = v != 0;
+        } else if (key == "logmine") {
+            int v = 0;
+            in >> v;
+            settings.logMine = v != 0;
         } else if (key == "rollhl") {
             in >> settings.rollHighlight;
             if (settings.rollHighlight < 0 || settings.rollHighlight > 2) settings.rollHighlight = 0;
@@ -365,6 +369,7 @@ std::string App::settingsText() const {
       << (settings.combinedTradeBuild ? 1 : 0) << "\nspeed " << settings.aiSpeed << "\nfullscreen "
       << (settings.fullscreen ? 1 : 0) << "\nres " << settings.resW << ' ' << settings.resH
       << "\nvsync " << (settings.vsync ? 1 : 0) << "\npopups " << (settings.mapPopups ? 1 : 0)
+      << "\nlogmine " << (settings.logMine ? 1 : 0)
       << "\nrollhl " << settings.rollHighlight << "\nautodecline " << (settings.autoDecline ? 1 : 0) << "\naioffers " << settings.aiOffers << "\nmusic "
       << settings.musicVolume << "\neffects " << settings.effectsVolume << '\n';
     if (!settings.renderer.empty()) o << "renderer " << settings.renderer << '\n';
@@ -474,8 +479,10 @@ void App::handleEvent(const SDL_Event& e) {
 bool App::loadScript(const std::string& path) {
     std::istringstream in(readText(path));
     std::string line;
-    while (std::getline(in, line))
+    while (std::getline(in, line)) {
+        if (!line.empty() && line.back() == '\r') line.pop_back(); // a script saved with CRLF endings
         if (!line.empty() && line[0] != '#') script_.push_back(line);
+    }
     return !script_.empty();
 }
 
@@ -567,6 +574,7 @@ void App::runScript(double dt) {
             if (k == "right") in.key = SDLK_RIGHT;
             if (k == "enter") in.key = SDLK_RETURN, in.enter = true;
             if (k == "escape") in.key = SDLK_ESCAPE, in.escape = true;
+            if (k.size() == 1 && k[0] >= 'a' && k[0] <= 'z') in.key = SDLK_A + (k[0] - 'a'); // a letter key
             return;
         } else if (cmd == "auto" && game_) {
             int n = 1;

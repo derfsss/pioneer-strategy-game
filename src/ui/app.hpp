@@ -34,6 +34,7 @@ struct Settings {
     int resW = 0, resH = 0;      // resolution for both window and full screen; 0 = automatic
     bool vsync = true;
     bool mapPopups = true;       // info popup when the mouse rests on the map
+    bool logMine = false;        // the log shows only lines about you (the Mine tab, or L)
     int rollHighlight = 0;       // 0 spotlight, 1 outline, 2 outline + gains
     bool autoDecline = true;     // decline trade offers asking for cards you don't have
     int aiOffers = 1;            // computer players' trade offers on your turn: 0 off, 1 after your roll, 2 after a pause

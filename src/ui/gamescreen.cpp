@@ -257,6 +257,9 @@ std::string GameScreen::debugReport() const {
     int h = humanOnTurn(g_);
     bool main = h >= 0 && dialog_ == Dialog::None && !passing_ && !g_.offer.active && g_.phase == Phase::Main;
     std::string r = "phase=" + std::to_string(int(g_.phase)) + " mode=" + modes[int(mode_)];
+    const int tab = logOwner() >= 0 && app_.settings.logMine ? 1 : 0;
+    r += std::string(" log=") + (tab ? "mine" : "all") + " logOwner=" + std::to_string(logOwner()) +
+         " logLines=" + std::to_string(logSeen_[tab]) + " logScroll=" + std::to_string(logScroll_[tab]);
     if (h < 0) return r + " (no human on turn)";
     const Player& P = g_.players[h];
     r += std::string(" road=") + (main && roadOk(g_, h) ? "lit" : "dim");
@@ -1134,47 +1137,97 @@ void GameScreen::drawPlayers() {
     roadShown_ = roadHover;
 }
 
+int GameScreen::logOwner() const {
+    if (replay_ || humanCount() == 0) return -1;
+    if (shownViewer_ >= 0) return shownViewer_;
+    if (lastViewer_ >= 0) return lastViewer_;
+    for (size_t p = 0; p < g_.players.size(); ++p) // before anyone's view was shown: the first human
+        if (!g_.players[p].ai) return static_cast<int>(p);
+    return -1;
+}
+
 void GameScreen::drawLog() {
     Renderer& gfx = app_.gfx;
+    const Input& in = app_.in;
     const int n = static_cast<int>(g_.players.size());
     float top = 30 + n * 84.0f, bottom = 562;
     gfx.panel(kRightX, top, kRightW, bottom - top, Color{20, 18, 24, 210}, Color{90, 80, 70});
+    if (shownViewer_ >= 0) lastViewer_ = shownViewer_;
+    // Two tabs, All and Mine, for a human player's own lines; L switches.
+    const int owner = logOwner();
+    if (owner != logOwnerShown_) { // hot-seat: the Mine tab is now another player's
+        logScroll_[1] = 0;
+        logOwnerShown_ = owner;
+    }
+    const bool covered = offersCover_; // set again by dialogOffers, drawn after the log
+    offersCover_ = false;
+    if (owner >= 0) {
+        bool free = dialog_ == Dialog::None && !passing_ && !covered &&
+                    !(g_.phase == Phase::GameOver && !gameOverClosed_);
+        bool mine = app_.settings.logMine;
+        if (gfx.button(in, kRightX + 6, top + 5, 56, 22, "All", free, !mine, Font::Small)) mine = false;
+        if (gfx.button(in, kRightX + 66, top + 5, 56, 22, "Mine", free, mine, Font::Small)) mine = true;
+        if (free && in.key == SDLK_L) mine = !mine;
+        if (mine != app_.settings.logMine) {
+            app_.settings.logMine = mine;
+            app_.saveSettings();
+        }
+        top += 28;
+    }
+    const int tab = owner >= 0 && app_.settings.logMine ? 1 : 0;
+    // The entries this tab shows, oldest first.
+    std::vector<size_t> shown;
+    for (size_t i = 0; i < g_.events.size(); ++i)
+        if (!introHides(i) && (tab == 0 || text::concerns(g_, i, owner))) shown.push_back(i);
+    const int count = static_cast<int>(shown.size());
     // The mouse wheel scrolls back through older entries; while scrolled back,
     // the view stays put as new entries arrive.
-    const Input& in = app_.in;
-    const int count = static_cast<int>(g_.events.size());
-    if (logSeen_ > g_.events.size()) logScroll_ = 0; // a replay stepped back
-    else if (logScroll_ > 0) logScroll_ += count - static_cast<int>(logSeen_);
-    logSeen_ = g_.events.size();
-    if (in.wheel != 0 && in.in(kRightX, top, kRightW, bottom - top)) logScroll_ += in.wheel > 0 ? 3 : -3;
-    logScroll_ = std::clamp(logScroll_, 0, std::max(0, count - 1));
-    if (logScroll_ > 0) bottom -= 18; // room for the "newer" hint
+    int& scroll = logScroll_[tab];
+    if (logEvents_ > g_.events.size()) logScroll_[0] = logScroll_[1] = 0; // a replay stepped back
+    else if (scroll > 0) scroll += count - logSeen_[tab];
+    logEvents_ = g_.events.size();
+    logSeen_[tab] = count;
+    if (in.wheel != 0 && in.in(kRightX, top, kRightW, bottom - top)) scroll += in.wheel > 0 ? 3 : -3;
+    scroll = std::clamp(scroll, 0, std::max(0, count - 1));
+    if (scroll > 0) bottom -= 18; // room for the "newer" hint
+    // Each name in its player's colour; every piece has a dark edge, so all
+    // six colours read on the panel and on each other.
+    // Plain words stay a darker grey than the white player's name; blue and
+    // purple are lightened for text, as the dark panel swallows them.
+    const Color plain{150, 145, 135}, edge{0, 0, 0};
+    auto nameColor = [](int p) {
+        if (p == 1) return Color{110, 160, 255};
+        if (p == 2) return Color{192, 136, 240};
+        return playerColor(p);
+    };
+    const int viewer = seeAll() ? text::kSeeAll : shownViewer_;
+    auto runsFor = [&](const Event& e) {
+        std::vector<TextRun> out;
+        for (const text::Run& r : text::describeRuns(g_, e, viewer))
+            out.push_back({r.s, r.player >= 0 ? nameColor(r.player) : e.kind == Ev::TurnStart ? kGold : plain});
+        return out;
+    };
     // Newest at the bottom; walk back until the box is full.
-    float lh = gfx.lineHeight(Font::Small);
-    float avail = bottom - top - 10, used = 0;
-    std::vector<std::pair<std::string, Color>> lines;
-    for (int i = count - 1 - logScroll_; i >= 0 && used < avail; --i) {
-        if (introHides(static_cast<size_t>(i))) continue;
-        const Event& e = g_.events[i];
-        std::string s = text::describe(g_, e, seeAll() ? text::kSeeAll : shownViewer_);
-        Color c = e.p >= 0 ? dim(playerColor(e.p), 0.35f) : Color{0, 0, 0};
-        c = Color{static_cast<Uint8>(std::min(255, c.r + 170)), static_cast<Uint8>(std::min(255, c.g + 170)),
-                  static_cast<Uint8>(std::min(255, c.b + 170))};
-        if (e.kind == Ev::TurnStart) c = kGold;
-        float h = gfx.textWrapped(s, 0, 0, kRightW - 16, c, Font::Small, false);
+    const float wrapW = kRightW - 16, avail = bottom - top - 10;
+    float used = 0;
+    std::vector<std::pair<std::vector<TextRun>, float>> lines;
+    for (int k = count - 1 - scroll; k >= 0 && used < avail; --k) {
+        std::vector<TextRun> runs = runsFor(g_.events[shown[k]]);
+        float h = gfx.textRunsWrapped(runs, 0, 0, wrapW, Font::Small, false);
         used += h;
         if (used > avail) break;
-        lines.push_back({s, c});
+        lines.push_back({std::move(runs), h});
     }
     float y = bottom - 6;
-    for (auto& [s, c] : lines) {
-        float h = gfx.textWrapped(s, 0, 0, kRightW - 16, c, Font::Small, false);
+    for (auto& [runs, h] : lines) {
         y -= h;
-        gfx.textWrapped(s, kRightX + 8, y, kRightW - 16, c, Font::Small);
+        gfx.textRunsWrapped(runs, kRightX + 8, y, wrapW, Font::Small, true, edge);
     }
-    if (logScroll_ > 0)
+    if (tab == 1 && count == 0)
+        gfx.textCentered("Nothing about " + g_.players[owner].name + " yet.", kRightX + kRightW / 2, top + 12, plain,
+                         Font::Small);
+    if (scroll > 0)
         gfx.textCentered("scrolled back: wheel down for newer", kRightX + kRightW / 2, bottom, kGold, Font::Small);
-    (void)lh;
 }
 
 void GameScreen::drawHand() {
@@ -1697,6 +1750,7 @@ void GameScreen::dialogOffers() {
             offersHidden_ = false;
         return;
     }
+    offersCover_ = true;
     gfx.fillRect(x, top, w, h, Color{30, 26, 36}); // solid: it covers the log
     gfx.panel(x, top, w, h, Color{30, 26, 36, 255}, kPanelEdge);
     gfx.text(offers_.size() == 1 ? "Trade offer" : count + " trade offers", x + 12, top + 8, kGold, Font::Normal);

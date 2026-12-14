@@ -15,5 +15,6 @@ using tabletop::Font;
 using tabletop::Input;
 using tabletop::qoiDecode;
 using tabletop::Renderer;
+using tabletop::TextRun;
 
 } // namespace pio

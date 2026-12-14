@@ -75,7 +75,7 @@ enum class Ev : std::uint8_t {
     MonopolyTook,    // p, a = resource, b = count
     PlentyTook,      // p, h
     BankTraded,      // p, h = given, h2 = taken
-    Offered,         // p, h = give, h2 = want
+    Offered,         // p, q = the player on turn (a proposal to them) or -1, a = seats asked (bits; 0 in older saves), h = give, h2 = want
     Responded,       // p, a = accepted?
     Traded,          // p, q, h = p gave, h2 = p got
     OfferCancelled,  // p

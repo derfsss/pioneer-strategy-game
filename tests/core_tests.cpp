@@ -106,6 +106,60 @@ static void testCitySpots() {
     CHECK(legalCitySpots(g, p).empty()); // all already cities: nothing to upgrade
 }
 
+// The log: names come out as their own runs, and the Mine filter picks the
+// lines about one player.
+static void testLogRuns() {
+    Game g = newGame(seats(3), 5);
+    g.players[0].name = "Ann";
+    g.players[1].name = "the"; // a name that is also an ordinary word
+    g.players[2].name = "Bo";
+    g.events.clear();
+    auto ev = [&](Ev k, int p, int q = -1, int a = 0) {
+        Event e{k};
+        e.p = p;
+        e.q = q;
+        e.a = a;
+        g.events.push_back(e);
+        return g.events.size() - 1;
+    };
+    size_t t0 = ev(Ev::TurnStart, 0);
+    size_t stole = ev(Ev::Stole, 0, 1, 2);
+    auto runs = text::describeRuns(g, g.events[stole], text::kSeeAll);
+    CHECK(runs.size() == 4); // "Ann", " stole 1 Wool from ", "the", "."
+    CHECK(runs[0].s == "Ann" && runs[0].player == 0);
+    CHECK(runs[2].s == "the" && runs[2].player == 1);
+    CHECK(text::describe(g, g.events[stole], text::kSeeAll) == "Ann stole 1 Wool from the.");
+    size_t t1 = ev(Ev::TurnStart, 1);
+    size_t built = ev(Ev::Built, 1, -1, 0);
+    size_t mono = ev(Ev::MonopolyTook, 1, -1, 4);
+    size_t t2 = ev(Ev::TurnStart, 2);
+    size_t road1 = ev(Ev::LongestRoad, 2, -1, 5);
+    size_t road2 = ev(Ev::LongestRoad, 0, -1, 6);
+    size_t shortage = ev(Ev::Shortage, -1, -1, 1);
+    CHECK(text::concerns(g, t0, 1) && text::concerns(g, stole, 1)); // robbed: the line and its turn header
+    CHECK(!text::concerns(g, t0, 2) && !text::concerns(g, stole, 2));
+    CHECK(text::concerns(g, mono, 0) && text::concerns(g, mono, 2) && text::concerns(g, t1, 2));
+    CHECK(!text::concerns(g, built, 0));
+    CHECK(text::concerns(g, road2, 2) && !text::concerns(g, road1, 1)); // lost the Longest Trail
+    CHECK(!text::concerns(g, shortage, 0) && !text::concerns(g, shortage, -1));
+    CHECK(text::concerns(g, t2, 2) && !text::concerns(g, t2, 1));
+    // An offer by the player on turn to seat 1 only; seat 1 declines; it is withdrawn.
+    ev(Ev::TurnStart, 0);
+    size_t offer = ev(Ev::Offered, 0, -1, 1 << 1);
+    size_t reply = ev(Ev::Responded, 1, -1, 0);
+    size_t gone = ev(Ev::OfferCancelled, 0);
+    CHECK(text::concerns(g, offer, 1) && !text::concerns(g, offer, 2));
+    CHECK(text::concerns(g, reply, 0) && !text::concerns(g, reply, 2)); // an answer to Ann's offer
+    CHECK(text::concerns(g, gone, 1) && !text::concerns(g, gone, 2));
+    size_t old = ev(Ev::Offered, 0, -1, 0); // older saves: nobody recorded, so everyone
+    CHECK(text::concerns(g, old, 2));
+    size_t army1 = ev(Ev::LargestArmy, 1, -1, 3);
+    size_t army2 = ev(Ev::LargestArmy, 2, -1, 4);
+    size_t aside = ev(Ev::LongestRoad, -1, -1, 0);
+    CHECK(text::concerns(g, army2, 1) && !text::concerns(g, army1, 0)); // lost the Largest Patrol
+    CHECK(text::concerns(g, aside, 0) && !text::concerns(g, aside, 2)); // Ann held it last
+}
+
 static void testSetupRules() {
     Game g = newGame(seats(3), 5);
     int p = waitingOn(g)[0];
@@ -1367,6 +1421,7 @@ int main(int argc, char** argv) {
     testDeterminism();
     testSetupRules();
     testCitySpots();
+    testLogRuns();
     testLongestRoad();
     testProductionAndShortage();
     testTradeRules();

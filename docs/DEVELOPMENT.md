@@ -303,7 +303,7 @@ layout.
 | `wait S` | wait S seconds |
 | `click X Y`, `rclick X Y` | left or right click |
 | `wheel X Y N` | N notches of the mouse wheel (up is positive) |
-| `key space\|enter\|escape\|left\|right` | press a key |
+| `key space\|enter\|escape\|left\|right\|a`..`z` | press a key (`key l` switches the log tab) |
 | `clickai` | click where the computer would for the waiting human |
 | `clickv N`, `clicke N`, `clickh N` | click intersection, path or hex N |
 | `auto [N]` | the computer makes the human's move |
@@ -314,7 +314,7 @@ layout.
 | `discardtest` | test only: make the first human discard 4 of 8 cards |
 | `citytest 0\|1` | test only: the human on turn gets city cards in the main phase; `1` also makes all their settlements cities |
 | `roadtest` | test only: the human on turn, with no cards, plays a road-building card |
-| `report FILE LABEL` | test only: append `LABEL:` and the phase, placement mode and lit build buttons to FILE |
+| `report FILE LABEL` | test only: append `LABEL:` and the phase, placement mode, log tab (`log=all\|mine`, `logOwner`, `logLines`, `logScroll`) and lit build buttons to FILE |
 | `speed 0-3` | computer player speed (`--play` starts at normal speed) |
 | `shot FILE.bmp` | save a screenshot |
 | `quit` | quit |
