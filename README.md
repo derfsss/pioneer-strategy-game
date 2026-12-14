@@ -241,7 +241,7 @@ Changes take effect when you press **Apply**.
 | L, or the **All** / **Mine** tabs | Switch the log between every event and only the lines about you |
 | Mouse wheel over the log | Scroll back through older lines |
 
-In the log each player's name is in their colour. **Mine** shows what you
+In the log each player's name sits on a box of their colour. **Mine** shows what you
 did, what was done to you (robbed, traded with, offered a trade, Market
 Corner, losing the Longest Trail or Largest Patrol), and the turn headers
 over those lines. It follows whoever's turn it is when several people share

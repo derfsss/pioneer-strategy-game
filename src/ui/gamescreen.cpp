@@ -1190,21 +1190,29 @@ void GameScreen::drawLog() {
     if (in.wheel != 0 && in.in(kRightX, top, kRightW, bottom - top)) scroll += in.wheel > 0 ? 3 : -3;
     scroll = std::clamp(scroll, 0, std::max(0, count - 1));
     if (scroll > 0) bottom -= 18; // room for the "newer" hint
-    // Each name in its player's colour; every piece has a dark edge, so all
-    // six colours read on the panel and on each other.
-    // Plain words stay a darker grey than the white player's name; blue and
-    // purple are lightened for text, as the dark panel swallows them.
-    const Color plain{150, 145, 135}, edge{0, 0, 0};
-    auto nameColor = [](int p) {
-        if (p == 1) return Color{110, 160, 255};
-        if (p == 2) return Color{192, 136, 240};
-        return playerColor(p);
-    };
+    // Plain words in one colour; each name (with its 's) on a box of its
+    // player's colour, in white, or black on the white player's box.
+    const Color plain{225, 220, 210};
     const int viewer = seeAll() ? text::kSeeAll : shownViewer_;
     auto runsFor = [&](const Event& e) {
         std::vector<TextRun> out;
-        for (const text::Run& r : text::describeRuns(g_, e, viewer))
-            out.push_back({r.s, r.player >= 0 ? nameColor(r.player) : e.kind == Ev::TurnStart ? kGold : plain});
+        int boxed = -1; // the player whose box the last run is on
+        for (const text::Run& r : text::describeRuns(g_, e, viewer)) {
+            if (r.player >= 0) {
+                Color bg = playerColor(r.player);
+                bool light = bg.r + bg.g + bg.b > 600;
+                out.push_back({r.s, light ? Color{0, 0, 0} : Color{255, 255, 255}, bg});
+                boxed = r.player;
+                continue;
+            }
+            std::string rest = r.s;
+            if (boxed >= 0 && rest.compare(0, 2, "'s") == 0) { // "Grace's turn": the 's goes in the box
+                out.back().s += "'s";
+                rest.erase(0, 2);
+            }
+            if (!rest.empty()) out.push_back({rest, plain});
+            boxed = -1;
+        }
         return out;
     };
     // Newest at the bottom; walk back until the box is full.
@@ -1221,7 +1229,7 @@ void GameScreen::drawLog() {
     float y = bottom - 6;
     for (auto& [runs, h] : lines) {
         y -= h;
-        gfx.textRunsWrapped(runs, kRightX + 8, y, wrapW, Font::Small, true, edge);
+        gfx.textRunsWrapped(runs, kRightX + 8, y, wrapW, Font::Small);
     }
     if (tab == 1 && count == 0)
         gfx.textCentered("Nothing about " + g_.players[owner].name + " yet.", kRightX + kRightW / 2, top + 12, plain,
